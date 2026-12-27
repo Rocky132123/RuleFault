@@ -1,4 +1,6 @@
 //! RuleFault checks a single constant-rate production line.
+pub mod constraints;
+
 use std::num::NonZeroU32 as Positive;
 
 #[derive(Clone, Copy, Debug)]
