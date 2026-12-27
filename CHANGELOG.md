@@ -1,4 +1,7 @@
 # Changes
+## Unreleased · ConversationRelay probe · 2026-12-27
+- Added a standalone one-turn Rust WebSocket probe and a test TwiML template. Three synthetic tests and all 24 original domain tests passed locally. A live Twilio call and speech latency remain unverified.
+
 ## Unreleased · Phase 3 · 2026-12-27
 - Added clock polling, protected against backdated approvals and blocked resolution while demand or rate corrections await confirmation. All 37 offline domain tests and the executable simulation passed.
 - Added simulated resolution decisions, immutable proposal references, replay receipts and a bounded reminder history.
