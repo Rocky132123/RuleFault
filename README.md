@@ -1,0 +1,33 @@
+# RuleFault × CommonGround
+Twilio Voice AI Hackathon · Track 1 · 26 December 2026
+
+One call should let a worker report a production blocker, hear why the current plan fails and request a decision from the responsible person. The first executable is a local simulation. No account or API key required.
+
+## Plan and milestones (IST)
+- Dec 26 · Define a reproducible conflict and test the decision engine.
+- Dec 27–30 · Prove one live ConversationRelay round trip to a Rust Axum WebSocket over WSS. Confirm available Twilio credits and number access first. Measure delay, interrupt speech and recover after disconnect. Use synthetic reports.
+- Dec 31–Jan 5 · Extract typed fields from speech, read back uncertain values, get confirmation. Test missing and misheard numbers. Keep model output separate from trusted identity and approval.
+- Jan 6–12 · Link an authenticated supervisor to one pending case. Store revisions and decisions, reject stale or repeated approvals, test refusal. Add a simple timeline.
+- Jan 13–19 · Run full calls including failure cases. Record latency and credit consumption. Freeze features.
+- Jan 20–23 · Test from a clean checkout, verify open-source license visibility, judge access and English submission materials. Record a public YouTube demo under three minutes. Target Jan 23 submission.
+- Official cutoff Jan 26 at 06:30 IST. See https://twilio.devpost.com/rules
+
+## Windows quick start
+Install stable Rust with Cargo from https://rustup.rs if needed. Extract the archive and open the folder containing Cargo.toml in VS Code. In PowerShell run:
+
+    cargo test --offline
+    cargo run --offline
+    cargo run --offline -- 100 20 3 4
+    cargo run --offline -- 100 20 3 5
+
+Arguments are required units, units per hour, original hours and revised hours. All are positive whole numbers. Compare the final two runs. Roles are simulated locally. Never expose this binary as an approval endpoint.
+
+## Development record
+Read docs/01-engine.md alongside src/lib.rs. For each feature or fix, update the phase note and CHANGELOG.md in the same change. Use docs/template.md. Keep untested claims separate from observed results.
+
+
+## Verified status and Codex workflow
+Read [`docs/CURRENT-STATUS.md`](docs/CURRENT-STATUS.md) before interpreting the baseline as a working voice agent.
+Follow [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md) and [`AGENTS.md`](AGENTS.md).
+
+This baseline is a local Rust capacity demo. All eight integration tests passed on Windows with Rust 1.101.0. See the [foundation log](docs/phases/PHASE-01-FOUNDATION.md) for verification details. Twilio calls and authentication remain unimplemented.
