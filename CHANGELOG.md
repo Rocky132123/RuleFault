@@ -1,5 +1,6 @@
 # Changes
 ## Unreleased · Phase 3 · 2026-12-27
+- Added clock polling, protected against backdated approvals and blocked resolution while demand or rate corrections await confirmation. All 37 offline domain tests and the executable simulation passed.
 - Added simulated resolution decisions, immutable proposal references, replay receipts and a bounded reminder history.
 - Verified 33 tests, formatting, Clippy and the three-path executable demo on Windows. Authentication, scheduling, durable replay protection and operational authorization remain outside this simulation.
 

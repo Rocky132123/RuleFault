@@ -48,6 +48,14 @@ The executable demo exited successfully. Its simulated clock produced the follow
 | Owner refuses | Pending at 0, rejected at 1 | Short by 40 |
 | No response | Expired at 10, 20 and 30, unresolved at 30 | Short by 40 |
 
+## Offline follow-up · 2026-12-27
+
+The application can call `advance_resolution(now)` with elapsed seconds. It returns an optional latest event. An empty case returns `None`. An input change takes priority over timeout, so a stale proposal closes without sending reminders. A due timer records one expiry and either opens a full reminder window or ends unresolved. Repeating the poll at the same time cannot add events. There is no background thread or external notification.
+
+The ledger remembers the latest poll or transition time and any late owner decision. A rejected late approval cannot be resubmitted with an earlier timestamp. Replaying an already committed request still returns its historical receipt. A pending correction to demand or rate blocks new proposals until confirmed. For example, changing the rate from 20 to 19 makes five hours insufficient for 100 units.
+
+With network access disabled for Cargo, formatting and Clippy passed. All 37 tests passed (3 unit, 13 schema, 8 foundation and 13 resolution). Four additional tests cover empty and terminal cases, timer retries, stale data and clock rollback. The executable simulation again ended approved, rejected and unresolved in its three scenarios.
+
 ## Limits and next step
 
 The application supplies time and simulated IDs. There is no scheduler, identity verification, persistence or external operational approval. A real adapter must supply a trusted clock and authenticated identity, restrict timer access and record failed attempts separately. The phase covers one proposed time change at a time. Keep voice separate until a live relay round trip and speech timing have been demonstrated.

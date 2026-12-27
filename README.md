@@ -34,4 +34,4 @@ Read docs/01-engine.md alongside src/lib.rs. For each feature or fix, update the
 Read [`docs/CURRENT-STATUS.md`](docs/CURRENT-STATUS.md) before interpreting the baseline as a working voice agent.
 Follow [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md) and [`AGENTS.md`](AGENTS.md).
 
-On Windows with Rust 1.101.0, all 33 tests passed, including the eight [foundation tests](docs/phases/PHASE-01-FOUNDATION.md). Twilio calls and authentication remain unimplemented on this branch.
+On Windows with Rust 1.101.0, all 37 domain tests passed, including the eight [foundation tests](docs/phases/PHASE-01-FOUNDATION.md). Live calls and authentication remain unverified.

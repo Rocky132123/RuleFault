@@ -297,3 +297,82 @@ fn requires_a_feasible_hours_change_for_a_confirmed_conflict() {
     );
     assert!(c.transitions().is_empty());
 }
+
+#[test]
+fn clock_poll_is_idempotent_and_does_not_skip_reminders() {
+    let (mut c, r) = open();
+    assert_eq!(c.advance_resolution(14).unwrap().unwrap().round, r);
+    for (now, level) in [(17, 1), (22, 2)] {
+        let next = c.advance_resolution(now).unwrap().unwrap();
+        assert_eq!(next.round.level, level);
+        assert_eq!(next.round.deadline, now + 5);
+        assert_eq!(next.cause, Cause::Escalated);
+        assert_eq!(c.advance_resolution(now), Ok(Some(next)));
+    }
+    let end = c.advance_resolution(27).unwrap().unwrap();
+    assert_eq!(end.state, State::Unresolved);
+    assert_eq!(c.advance_resolution(100), Ok(Some(end)));
+    assert_eq!(c.transitions().len(), 7);
+    assert_eq!(
+        c.transitions()
+            .iter()
+            .filter(|e| e.cause == Cause::Timer)
+            .count(),
+        3
+    );
+}
+
+#[test]
+fn late_answer_cannot_be_backdated() {
+    let (mut c, r) = open();
+    let req = request(r, 1, Action::Approve(r.proposal.owner));
+    assert_eq!(c.decide_resolution(req, 15), Err(ResolutionError::TooLate));
+    assert_eq!(
+        c.decide_resolution(req, 14),
+        Err(ResolutionError::ClockReversed)
+    );
+    assert_eq!(c.advance_resolution(15).unwrap().unwrap().round.level, 1);
+}
+
+#[test]
+fn stale_inputs_win_over_timeout_and_fresh_proposals_wait_for_rate_confirmation() {
+    let (mut c, _) = open();
+    let rate = ConstraintId(n(2));
+    c.propose(
+        StakeholderId(n(20)),
+        c.review(rate).unwrap(),
+        Constraint::new(Kind::UnitsPerHour, 19).unwrap(),
+        Source::FactoryReport,
+    )
+    .unwrap();
+    assert_eq!(
+        c.advance_resolution(15).unwrap().unwrap().state,
+        State::Superseded
+    );
+    let revision = edit(&mut c, 5);
+    assert_eq!(
+        c.submit_resolution(revision, 16, n(5)),
+        Err(ResolutionError::PendingInput(rate))
+    );
+    c.approve(StakeholderId(n(12)), c.review(rate).unwrap())
+        .unwrap();
+    let fresh = c.review(revision.constraint()).unwrap();
+    assert_eq!(
+        c.submit_resolution(fresh, 16, n(5)),
+        Err(ResolutionError::InsufficientHours)
+    );
+    assert_eq!(c.transitions().len(), 2);
+}
+
+#[test]
+fn polling_empty_or_approved_case_produces_no_extra_events() {
+    let mut case = baseline();
+    assert_eq!(case.advance_resolution(1), Ok(None));
+    let (mut c, r) = open();
+    let req = request(r, 1, Action::Approve(r.proposal.owner));
+    c.decide_resolution(req, 12).unwrap();
+    let end = c.advance_resolution(100).unwrap().unwrap();
+    assert_eq!(end.state, State::Approved);
+    assert_eq!(c.decide_resolution(req, 11), Ok(State::Approved));
+    assert_eq!(c.transitions().len(), 2);
+}

@@ -50,6 +50,7 @@ pub enum State {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cause {
     Submitted,
+    Timer,
     Request { request: Request, outcome: State },
     Escalated,
     LimitReached,
@@ -70,6 +71,7 @@ pub enum ResolutionError {
     NoConflict,
     InsufficientHours,
     NotPendingHours,
+    PendingInput(ConstraintId),
     AlreadySubmitted,
     StaleRound,
     Closed,
@@ -89,6 +91,7 @@ impl From<Error> for ResolutionError {
 #[derive(Debug, Default)]
 pub(super) struct Ledger {
     events: Vec<Event>,
+    observed_at: u64,
 }
 
 impl Ledger {
@@ -102,13 +105,14 @@ impl Ledger {
     }
 
     fn check_time(&self, now: u64) -> Result<(), ResolutionError> {
-        if self.events.last().is_some_and(|e| now < e.at) {
+        if now < self.observed_at {
             return Err(ResolutionError::ClockReversed);
         }
         Ok(())
     }
 
     fn append(&mut self, round: Round, at: u64, state: State, cause: Cause) {
+        self.observed_at = at;
         self.events.push(Event {
             at,
             round,
@@ -145,6 +149,11 @@ impl FactoryCase {
         let Assessment::Conflict { inputs, check, .. } = self.assess()? else {
             return Err(ResolutionError::NoConflict);
         };
+        for (id, number) in &inputs[..2] {
+            if self.review(*id)?.revision().number != *number {
+                return Err(ResolutionError::PendingInput(*id));
+            }
+        }
         if value.get() < check.minimum_hours {
             return Err(ResolutionError::InsufficientHours);
         }
@@ -171,6 +180,7 @@ impl FactoryCase {
     /// Record when a stale pending review was observed, never backdate it.
     pub fn sync_resolution(&mut self, now: u64) -> Result<(), ResolutionError> {
         self.ledger.check_time(now)?;
+        self.ledger.observed_at = now;
         if let Some(last) = self.transitions().last().copied() {
             if last.state == State::Pending && self.validate(last.round.proposal.hours).is_err() {
                 self.ledger
@@ -178,6 +188,18 @@ impl FactoryCase {
             }
         }
         Ok(())
+    }
+
+    /// Poll with trusted application time. Repeated polls cannot duplicate a reminder.
+    /// A delayed poll gives the owner a full window from the time of observation.
+    pub fn advance_resolution(&mut self, now: u64) -> Result<Option<Event>, ResolutionError> {
+        self.sync_resolution(now)?;
+        if let Some(last) = self.transitions().last().copied() {
+            if last.state == State::Pending && now >= last.round.deadline {
+                self.expire_round(last.round, now, None)?;
+            }
+        }
+        Ok(self.transitions().last().copied())
     }
 
     /// Replaying a committed request returns its original outcome, including
@@ -219,6 +241,7 @@ impl FactoryCase {
                     return Err(Error::Forbidden.into());
                 }
                 if now >= round.deadline {
+                    self.ledger.observed_at = now;
                     return Err(ResolutionError::TooLate);
                 }
                 let state = if matches!(request.action, Action::Approve(_)) {
@@ -230,38 +253,45 @@ impl FactoryCase {
                 self.ledger.append(round, now, state, receipt(state));
                 Ok(state)
             }
-            Action::Expire => {
-                if now < round.deadline {
-                    return Err(ResolutionError::TooEarly);
-                }
-                let next = if round.level < MAX_ESCALATIONS {
-                    let deadline = now
-                        .checked_add(round.proposal.window_secs.get())
-                        .ok_or(ResolutionError::DeadlineOverflow)?;
-                    Some(Round {
-                        level: round.level + 1,
-                        deadline,
-                        ..round
-                    })
-                } else {
-                    None
-                };
-                let outcome = if next.is_some() {
-                    State::Pending
-                } else {
-                    State::Unresolved
-                };
-                self.ledger
-                    .append(round, now, State::Expired, receipt(outcome));
-                if let Some(next) = next {
-                    self.ledger
-                        .append(next, now, State::Pending, Cause::Escalated);
-                } else {
-                    self.ledger
-                        .append(round, now, State::Unresolved, Cause::LimitReached);
-                }
-                Ok(outcome)
-            }
+            Action::Expire => self.expire_round(round, now, Some(request)),
         }
+    }
+
+    fn expire_round(
+        &mut self,
+        round: Round,
+        now: u64,
+        request: Option<Request>,
+    ) -> Result<State, ResolutionError> {
+        if now < round.deadline {
+            return Err(ResolutionError::TooEarly);
+        }
+        let next = if round.level < MAX_ESCALATIONS {
+            let deadline = now
+                .checked_add(round.proposal.window_secs.get())
+                .ok_or(ResolutionError::DeadlineOverflow)?;
+            Some(Round {
+                level: round.level + 1,
+                deadline,
+                ..round
+            })
+        } else {
+            None
+        };
+        let outcome = if next.is_some() {
+            State::Pending
+        } else {
+            State::Unresolved
+        };
+        let cause = request.map_or(Cause::Timer, |request| Cause::Request { request, outcome });
+        self.ledger.append(round, now, State::Expired, cause);
+        if let Some(next) = next {
+            self.ledger
+                .append(next, now, State::Pending, Cause::Escalated);
+        } else {
+            self.ledger
+                .append(round, now, State::Unresolved, Cause::LimitReached);
+        }
+        Ok(outcome)
     }
 }
