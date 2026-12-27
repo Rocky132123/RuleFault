@@ -1,4 +1,7 @@
 # Changes
+## Unreleased · ConversationRelay probe · 2026-12-27
+- Added a standalone one-turn Rust WebSocket probe and a test TwiML template. Three synthetic tests and all 24 domain tests passed locally. A live Twilio call and speech latency remain unverified.
+
 ## Unreleased · Phase 2 · 2026-12-27
 - Added a Rust library module for typed factory constraints, stable IDs, reported sources, simulated decision rights and immutable revision histories.
 - Added confirmed-input capacity checks with versioned conflict details. Rejected stale, repeated and unauthorized decisions.
