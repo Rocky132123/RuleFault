@@ -15,4 +15,13 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
       - name: Tests
-        run: cargo test
+        run: |
+          cargo test --locked
+          cargo run --locked --example resolution
+      - name: Synthetic relay probe
+        working-directory: probe
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test --locked
+          cargo run --locked --example simulate
