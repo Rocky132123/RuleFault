@@ -1,4 +1,7 @@
 # Changes
+## Unreleased · Feature branch delivery · 2026-12-27
+- Added standing instructions for tests, parallel documentation, scoped staging, Conventional Commits, normal pushes and PR verification. Development reports now include GitHub links and the full commit hash.
+
 ## Unreleased · Targeted clarification · 2026-12-27
 - Track missing or uncertain factory fields separately so the caller can repair one value and review the complete report.
 - Preserve answers through interruptions and invalidate earlier numbered read-backs after edits. Accept explicit missing clauses without guessing units. Separate owner checks still apply.

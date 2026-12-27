@@ -115,3 +115,13 @@ On Windows with Rust 1.101.0, ran `cargo fmt --manifest-path probe/Cargo.toml` a
 These are rounded durations from one run, including loopback tests. They do not measure speech or provider latency. Nine new tests cover all eight field-presence combinations, 45 uncertainty and numeric cases, placeholders, interruptions, stale replies, corrections, authority, resets and malformed events. The offline clarification milestone passed. Phase 5 remains open.
 
 The initial remote branch check reported `Failed to connect to github.com port 443 after 362 ms: Could not connect to server`. Retrying with approved network access verified the remote main branch.
+
+## Delivery workflow · 2026-12-27
+
+**Problem and acceptance test.** A tested change can remain local if publication waits for another prompt. For this documentation milestone, verify that [PR #2](https://github.com/Rocky132123/RuleFault/pull/2) points to the reviewed commit on `feature/offline-report-intake` and remains open.
+
+The [engineering guide](../../AGENTS.md#automatic-feature-branch-delivery) and [template](../template.md) now direct Codex to test, document and publish each milestone. Staging selects the changes for a commit. The commit hash identifies the saved snapshot and its history. A normal push updates the remote branch and its existing PR. The final delivery report can then link to that exact commit.
+
+This approach lets Codex check authorship and exclude unrelated edits before publishing. A Git hook could run outside a Codex session but would require installation and could publish unrelated local work. These instructions apply to sessions that read them. They add no background service, Rust functions or data structures. For judging, the linked evidence helps reviewers reproduce the technical demonstration. It adds no new voice capability.
+
+**Verification.** On Windows, `.\check-offline.cmd --workspace-tools` exited 0. Both crates passed formatting, Clippy, locked tests and both examples. All 63 tests passed with zero failed or ignored. In this run Cargo reported 0.00 seconds for each domain test binary, 0.01 seconds for the probe and 0.02 seconds for simulation. No test errors occurred. These durations measure local tests only. Phase 5 remains open for model integration.

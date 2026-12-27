@@ -39,3 +39,9 @@ Connect the change to the [published criteria](https://twilio.devpost.com/). Exp
 - [ ] The phase log, `CHANGELOG.md` and `docs/CURRENT-STATUS.md` agree.
 
 Keep the phase open until every check passes.
+
+## Delivery check for each milestone
+- [ ] Verify the configured Git identity and review staged changes for scope and sensitive data.
+- [ ] Make a descriptive Conventional Commit and push the feature branch without waiting for a separate request.
+- [ ] Create or update the PR and verify its head commit. Leave it unmerged.
+- [ ] Report the branch, full commit hash, test results, documentation changes and GitHub branch, commit and PR links. Identify any blocked steps.

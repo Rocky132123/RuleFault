@@ -1,6 +1,8 @@
 # Current status (2026-12-27)
 
 ## Documentation and completion
+Each milestone now follows [automatic feature branch delivery](../AGENTS.md#automatic-feature-branch-delivery). Verify the tested commit on the open PR and report the GitHub links. Merging into main and force pushing require separate approval.
+
 Follow the [mandatory policy](../AGENTS.md) and [phase template](template.md) throughout each change. Keep the phase log, changelog and this file current together. Phase 5 remains open for model integration. The [offline evidence](phases/PHASE-05-INTAKE.md) covers scripted inputs only. Phase 4 still needs live testing.
 
 ## Available in this package

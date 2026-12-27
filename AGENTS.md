@@ -34,3 +34,14 @@ Use `docs/template.md` and beginner-friendly, technically accurate English. Cove
 State when no errors occurred or an item does not apply and explain why. If a needed measurement or test is unavailable, explain the blocker and keep it pending. Never invent results.
 
 **Completion rule** — A phase is complete only when implementation, required testing and documentation are complete. Verify all ten items and all three documentation updates before marking it complete. Keep incomplete phases open when reporting progress.
+
+## Automatic feature branch delivery
+
+For every feature, bug fix or development milestone, complete the following workflow without waiting for separate commit, push or pull request instructions.
+
+1. Check the branch, remote, existing changes and effective Git identity. Work on the feature branch. Use the repository owner's configured Git name and email. Preserve accurate authorship and existing history. Never invent an identity or override attribution.
+2. Maintain the documentation above while working. Run formatting, Clippy, the complete test suite and relevant examples. Fix failures and rerun affected checks. Report only observed results, separating local checks from GitHub CI.
+3. Review the diff. Stage only relevant files or hunks. Inspect the staged diff and run `git diff --cached --check`. Exclude credentials, private data, generated build output and unrelated work. Preserve other contributors' local changes.
+4. Commit with a descriptive Conventional Commit message such as `fix(intake): invalidate stale confirmations after corrections`. Push the feature branch normally to the verified GitHub remote. Never force push or merge into main without explicit approval. Leave automatic merging disabled.
+5. Find the open pull request for that branch and target. Update it through the push and refresh the description when needed. Create one if none exists. Verify that the PR is open and its head matches the local commit.
+6. Include the branch, full commit hash, actual test results, documentation changes and GitHub links to the branch, commit and PR in every development report. If blocked, name the failed step and any unavailable results or links. Never claim unpublished work was pushed.
