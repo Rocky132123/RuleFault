@@ -5,12 +5,23 @@ use rulefault::constraints::resolution::{Action, Request, State};
 use rulefault::constraints::Assessment;
 use serde_json::json;
 use simulation::{
-    intake::{simulate_owners, Intake, Outcome},
+    intake::{
+        gateway::{Gateway, Mock},
+        simulate_owners, Intake, Outcome, Report,
+    },
     Session,
 };
 use std::num::NonZeroU64;
 
-fn main() {
+#[tokio::main]
+async fn main() {
+    println!("Fixed grammar");
+    resolve(grammar_report());
+    println!("Scripted model provider");
+    resolve(model_report().await);
+}
+
+fn grammar_report() -> Report {
     let mut intake = Intake::default();
     intake.receive(&json!({"type":"setup"}));
     let mut say = |text: &str| {
@@ -32,6 +43,35 @@ fn main() {
     let Outcome::Reported(report) = say("confirm report 2") else {
         panic!()
     };
+    report
+}
+
+async fn model_report() -> Report {
+    let mut gateway = Gateway::default();
+    let limit = std::time::Duration::from_secs(1);
+    for text in [
+        "We need a hundred parts today, but the machine only does twenty an hour.",
+        "Around three hours.",
+        "Three hours exactly.",
+    ] {
+        println!("Synthetic caller: {text}");
+        let Outcome::Say(reply) = gateway.turn(text, &Mock, limit).await.unwrap() else {
+            panic!("premature report")
+        };
+        println!("Relay: {reply}");
+    }
+    println!("Synthetic caller: confirm report 1");
+    let Outcome::Reported(report) = gateway
+        .turn("confirm report 1", &Mock, limit)
+        .await
+        .unwrap()
+    else {
+        panic!()
+    };
+    report
+}
+
+fn resolve(report: Report) {
     let mut case = report.open();
     assert!(case.assess().is_err());
     simulate_owners(&mut case);

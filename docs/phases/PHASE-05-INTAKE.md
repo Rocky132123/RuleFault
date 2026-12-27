@@ -125,3 +125,7 @@ The [engineering guide](../../AGENTS.md#automatic-feature-branch-delivery) and [
 This approach lets Codex check authorship and exclude unrelated edits before publishing. A Git hook could run outside a Codex session but would require installation and could publish unrelated local work. These instructions apply to sessions that read them. They add no background service, Rust functions or data structures. For judging, the linked evidence helps reviewers reproduce the technical demonstration. It adds no new voice capability.
 
 **Verification.** On Windows, `.\check-offline.cmd --workspace-tools` exited 0. Both crates passed formatting, Clippy, locked tests and both examples. All 63 tests passed with zero failed or ignored. In this run Cargo reported 0.00 seconds for each domain test binary, 0.01 seconds for the probe and 0.02 seconds for simulation. No test errors occurred. These durations measure local tests only. Phase 5 remains open for model integration.
+
+## Offline model gateway · 2026-12-27
+
+The [gateway study](PHASE-05-GATEWAY.md) builds on this intake. Its acceptance test is a natural-language report followed by an estimate, a precise answer and a caller confirmation. No model response may confirm a report or act on an owner's behalf.

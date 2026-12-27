@@ -1,4 +1,9 @@
 # Changes
+## Unreleased · Offline model gateway · 2026-12-27
+- Added a synthetic transcript study for provider-independent factory report interpretation.
+- Added a Rust provider interface, a scripted adapter, strict candidate validation and one-use response tracking. Both demo paths use the same read-back and simulated owner checks.
+- Passed 72 tests including nine new gateway tests, formatting, Clippy and both examples. All 43 scripted scenarios matched expected results. Real inference and live calls remain untested.
+
 ## Unreleased · Feature branch delivery · 2026-12-27
 - Added standing instructions for tests, parallel documentation, scoped staging, Conventional Commits, normal pushes and PR verification. Development reports now include GitHub links and the full commit hash.
 

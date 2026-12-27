@@ -40,4 +40,10 @@ Follow [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md) and [`AGENTS.md`](
 
 The simulation asks for one unclear field at a time. Try the [numbered read-back walkthrough](docs/phases/PHASE-05-INTAKE.md#targeted-clarification--2026-12-27) to see a rate correction.
 
-On Windows with Rust 1.101.0, all 37 domain tests and 26 relay tests passed. See the [latest verification](docs/phases/PHASE-05-INTAKE.md#clarification-verification). Live calls and authentication remain unverified.
+The example runs twice, first with fixed grammar and then with a [scripted provider](docs/phases/PHASE-05-GATEWAY.md). The second path asks whether “around three hours” is an estimate. Both paths require caller confirmation and separate simulated owners. No model account or paid API is used.
+
+Run the 43-scenario evaluation from the repository root with cached dependencies.
+
+    cargo test --offline --locked --manifest-path probe/Cargo.toml --test simulation transcript_evaluation -- --nocapture
+
+On Windows with Rust 1.101.0, all 37 domain tests and 35 relay tests passed. See the [latest verification](docs/phases/PHASE-05-GATEWAY.md#verification). Real-model accuracy, live calls and authentication remain unverified.
