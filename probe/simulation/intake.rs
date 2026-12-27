@@ -6,6 +6,9 @@ use rulefault::constraints::{
 use serde_json::Value;
 use std::num::NonZeroU32;
 
+#[path = "gateway.rs"]
+pub mod gateway;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Report {
     units: NonZeroU32,
@@ -209,6 +212,10 @@ impl Intake {
                 }
             }
         }
+        self.read_back()
+    }
+
+    fn read_back(&mut self) -> Option<Outcome> {
         let Some(report) = self.draft.and_then(Draft::report) else {
             return Some(self.retry());
         };

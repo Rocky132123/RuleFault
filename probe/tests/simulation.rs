@@ -586,3 +586,6 @@ fn partial_and_malformed_prompts_cannot_supply_clarifications() {
     assert!(answer(&mut s, "repeat").starts_with("What is the rate"));
     assert!(answer(&mut s, "4294967295").contains("4294967295 units per hour"));
 }
+
+#[path = "simulation/gateway.rs"]
+mod gateway_tests;
