@@ -1,4 +1,8 @@
 # Changes
+## Unreleased · Phase 3 · 2026-12-27
+- Added simulated resolution decisions, immutable proposal references, replay receipts and a bounded reminder history.
+- Verified 33 tests, formatting, Clippy and the three-path executable demo on Windows. Authentication, scheduling, durable replay protection and operational authorization remain outside this simulation.
+
 ## Unreleased · Phase 2 · 2026-12-27
 - Added a Rust library module for typed factory constraints, stable IDs, reported sources, simulated decision rights and immutable revision histories.
 - Added confirmed-input capacity checks with versioned conflict details. Rejected stale, repeated and unauthorized decisions.

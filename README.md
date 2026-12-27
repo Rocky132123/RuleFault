@@ -23,6 +23,8 @@ Install stable Rust with Cargo from https://rustup.rs if needed. Extract the arc
 Arguments are required units, units per hour, original hours and revised hours. All are positive whole numbers. Compare the final two runs. Roles are simulated locally. Never expose this binary as an approval endpoint.
 
 ## Development record
+Run `cargo run --locked --example resolution` for the [CommonGround resolution demo](docs/phases/PHASE-03-RESOLUTION.md). It simulates owner decisions, duplicate deliveries and two unanswered reminders. A feasible plan does not authorize operations.
+
 The [Phase 2 walkthrough](docs/phases/PHASE-02-CONSTRAINT-SCHEMA.md) explains how the library records proposed and confirmed inputs, checks simulated decision rights and reports conflicts. Run `cargo test --test constraints` to exercise this API. The CLI still demonstrates the original foundation workflow.
 
 Read docs/01-engine.md alongside src/lib.rs. For each feature or fix, update the phase note and CHANGELOG.md in the same change. Use docs/template.md. Keep untested claims separate from observed results.
@@ -32,4 +34,4 @@ Read docs/01-engine.md alongside src/lib.rs. For each feature or fix, update the
 Read [`docs/CURRENT-STATUS.md`](docs/CURRENT-STATUS.md) before interpreting the baseline as a working voice agent.
 Follow [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md) and [`AGENTS.md`](AGENTS.md).
 
-On Windows with Rust 1.101.0, all 24 tests passed, including the eight [foundation tests](docs/phases/PHASE-01-FOUNDATION.md). Twilio calls and authentication remain unimplemented.
+On Windows with Rust 1.101.0, all 33 tests passed, including the eight [foundation tests](docs/phases/PHASE-01-FOUNDATION.md). Twilio calls and authentication remain unimplemented on this branch.

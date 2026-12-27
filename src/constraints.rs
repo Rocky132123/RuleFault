@@ -3,6 +3,8 @@
 use crate::{Check, Job};
 use std::num::{NonZeroU32, NonZeroU64};
 
+pub mod resolution;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CaseId(pub NonZeroU64);
 
@@ -117,6 +119,7 @@ pub enum Error {
     Forbidden,
     StaleReview,
     AlreadyConfirmed,
+    ResolutionRequired,
     Unconfirmed(ConstraintId),
     VersionExhausted,
 }
@@ -201,6 +204,7 @@ pub struct FactoryCase {
     id: CaseId,
     generation: u64,
     histories: [History; 3],
+    ledger: resolution::Ledger,
 }
 
 impl FactoryCase {
@@ -220,6 +224,7 @@ impl FactoryCase {
             id,
             generation: 1,
             histories: definitions.map(History::new),
+            ledger: resolution::Ledger::default(),
         })
     }
 
@@ -298,6 +303,13 @@ impl FactoryCase {
 
     /// Explicit simulated owner decision. No caller-supplied ID proves identity.
     pub fn approve(&mut self, actor: StakeholderId, review: Review) -> Result<(), Error> {
+        if self.ledger.tracks(review) {
+            return Err(Error::ResolutionRequired);
+        }
+        self.confirm(actor, review)
+    }
+
+    fn confirm(&mut self, actor: StakeholderId, review: Review) -> Result<(), Error> {
         let i = self.validate(review)?;
         let h = &self.histories[i];
         if actor != h.owner {

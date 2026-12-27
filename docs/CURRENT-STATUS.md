@@ -5,7 +5,8 @@
 - State machine: Feasible, Blocked, Pending(revised hours), Approved(revised hours).
 - Supervisor-only simulated decision by enum role; **not authenticated**, do not expose as an API.
 - The [Phase 2 library](phases/PHASE-02-CONSTRAINT-SCHEMA.md) tracks three typed inputs per case, their owners, reporters, sources, sequential revisions and explicit simulated decisions. Assessment uses confirmed values and identifies conflicting revisions.
-- On Windows with Rust 1.101.0, all 24 tests passed (3 unit, 13 schema integration and 8 unchanged foundation tests). Formatting and Clippy also passed.
+- [Phase 3](phases/PHASE-03-RESOLUTION.md) binds decisions to reviewed hours, records retries once and ends unanswered proposals after two reminders. Approval, rejection and timeout paths passed the executable simulation.
+- On Windows with Rust 1.101.0, all 33 tests passed (3 unit, 13 schema, 9 resolution and 8 unchanged foundation tests). Formatting and Clippy also passed.
 - Local CLI simulation.
 - GitHub Actions CI configuration and project documentation included.
 
@@ -15,4 +16,4 @@
 - IDs are supplied by the caller. Histories are in memory only. The CLI still uses the foundation simulation.
 
 ## Next action
-Review the schema and decision boundaries before merging. Phase 3 will bind resolution requests to reviewed versions and cover refusal, timeouts, escalation and safe retries.
+Review the resolution boundaries. Demonstrate a separate live ConversationRelay call and measure speech latency before expanding voice integration.
