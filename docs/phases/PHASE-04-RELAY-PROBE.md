@@ -2,6 +2,8 @@
 
 The only question here is whether a caller can say “test” and hear a fixed reply. The standalone [probe crate](../../probe/) has its own manifest and lockfile. It has no route into RuleFault, no approval action and no dependency on the domain crate. A Twilio signature authenticates a request under a shared secret. It cannot establish the identity or authority of a person speaking.
 
+The [offline simulation](PHASE-04-OFFLINE.md) exercises CommonGround separately through a development dependency. The normal probe binary still has no access to the domain engine.
+
 ## Local demonstration
 
 In `probe/`, run `cargo test synthetic_loopback_handshake_and_reply -- --nocapture`. A synthetic client opens an actual loopback WebSocket after trying missing and invalid signatures. It supplies setup, simulated speech events and a final prompt. The test verifies a fixed text reply. It then sends an agent-speaking event. Timings printed by this test measure a synthetic socket exchange only.
@@ -18,7 +20,7 @@ Axum upgrades an HTTP connection into a WebSocket. Each socket has its own Rust 
 
 Check [Twilio onboarding](https://www.twilio.com/docs/voice/conversationrelay/onboarding), [speaker event subscription](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay) and [message formats](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages). Confirm actual event shapes and ordering on the live connection. Stop here until a live trial succeeds.
 
-## Windows build notes
+## Original Windows probe build notes
 
 With Rust 1.101.0, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` passed separately at the repository root (24 tests) and inside the probe (3 tests). The local socket test passed, including missing and invalid signature checks. The deterministic timing test used invented 40 ms and 30 ms intervals to verify the arithmetic. There has been no live call, TLS handshake with Twilio or live latency measurement.
 

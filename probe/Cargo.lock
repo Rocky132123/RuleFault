@@ -417,11 +417,16 @@ dependencies = [
  "base64",
  "futures-util",
  "hmac",
+ "rulefault",
  "serde_json",
  "sha1",
  "tokio",
  "tokio-tungstenite",
 ]
+
+[[package]]
+name = "rulefault"
+version = "0.1.0"
 
 [[package]]
 name = "ryu"

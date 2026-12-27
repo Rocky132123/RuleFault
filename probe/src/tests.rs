@@ -39,6 +39,20 @@ fn measures_one_gap_and_ignores_duplicates() {
 }
 
 #[test]
+fn interrupt_invalidates_a_timing_trial_before_playback() {
+    let mut turn = Turn::default();
+    let now = Instant::now();
+    for raw in [r#"{"type":"setup"}"#, START, END, PROMPT] {
+        turn.receive(&serde_json::from_str(raw).unwrap(), now);
+    }
+    assert_eq!(
+        turn.receive(&json!({"type":"interrupt"}), now),
+        Action::Invalid
+    );
+    assert!(!turn.sampled);
+}
+
+#[test]
 fn missing_speech_events_cannot_generate_a_measurement() {
     let mut t = Turn::default();
     let now = Instant::now();
@@ -83,7 +97,10 @@ async fn synthetic_loopback_handshake_and_reply() {
         .unwrap()
         .unwrap()
         .unwrap();
-    assert_eq!(response.to_text().unwrap(), REPLY);
+    assert_eq!(
+        serde_json::from_str::<Value>(response.to_text().unwrap()).unwrap(),
+        json!({"type":"text","token":REPLY,"last":true})
+    );
     client.send(Frame::Text(AGENT.into())).await.unwrap();
     client.close(None).await.unwrap();
     assert!(timeout(Duration::from_secs(2), client.next()).await.is_ok());

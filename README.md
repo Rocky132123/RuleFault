@@ -13,6 +13,10 @@ One call should let a worker report a production blocker, hear why the current p
 - Official cutoff Jan 26 at 06:30 IST. See https://twilio.devpost.com/rules
 
 ## Windows quick start
+For the complete offline check in this workspace, run `.\check-offline.cmd --workspace-tools` from the folder containing Cargo.toml. For a standard Windows installation with cached dependencies and build tools on PATH, run `.\check-offline.cmd`.
+
+The [local relay exercise](docs/phases/PHASE-04-OFFLINE.md) uses simulated messages. Run `cargo run --offline --locked --manifest-path probe/Cargo.toml --example simulate` to see how a request reaches the owner. No Twilio account or live connection is used.
+
 Install stable Rust with Cargo from https://rustup.rs if needed. Extract the archive and open the folder containing Cargo.toml in VS Code. In PowerShell run:
 
     cargo test --offline
@@ -34,4 +38,4 @@ Read docs/01-engine.md alongside src/lib.rs. For each feature or fix, update the
 Read [`docs/CURRENT-STATUS.md`](docs/CURRENT-STATUS.md) before interpreting the baseline as a working voice agent.
 Follow [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md) and [`AGENTS.md`](AGENTS.md).
 
-On Windows with Rust 1.101.0, all 37 domain tests passed, including the eight [foundation tests](docs/phases/PHASE-01-FOUNDATION.md). Live calls and authentication remain unverified.
+On Windows with Rust 1.101.0, all 37 domain tests and 12 relay tests passed. See the [test output and demos](docs/phases/OFFLINE-RESULTS-2026-12-27.md). Live calls and authentication remain unverified.

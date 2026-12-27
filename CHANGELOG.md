@@ -1,4 +1,8 @@
 # Changes
+## Unreleased · Offline relay simulation · 2026-12-27
+- Added a local read-back and confirmation exercise, disconnected-session tests and an offline Windows runner. Live-facing code remains limited to the fixed probe.
+- Passed 37 domain and 12 relay tests, formatting, Clippy and both examples locally. Live speech and provider latency remain unverified.
+
 ## Unreleased · ConversationRelay probe · 2026-12-27
 - Added a standalone one-turn Rust WebSocket probe and a test TwiML template. Three synthetic tests and all 24 original domain tests passed locally. A live Twilio call and speech latency remain unverified.
 

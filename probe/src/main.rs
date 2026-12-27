@@ -20,8 +20,7 @@ use std::{
 use tokio::{net::TcpListener, time::timeout};
 
 type Signature = Hmac<Sha1>;
-const REPLY: &str =
-    r#"{"type":"text","token":"Test received. No production change was made.","last":true}"#;
+const REPLY: &str = "Test received. No production change was made.";
 
 fn verifier(token: &[u8], url: &str) -> Signature {
     let mut mac = Signature::new_from_slice(token).expect("HMAC accepts any key length");
@@ -86,6 +85,7 @@ impl Turn {
             return Action::Ignore;
         }
         match (kind, event["name"].as_str(), event["value"].as_str()) {
+            (Some("interrupt"), _, _) => return Action::Invalid,
             (Some("info"), Some("clientSpeaking"), Some("on")) => {
                 if self.sent.is_some() {
                     return Action::Invalid;
@@ -98,11 +98,7 @@ impl Turn {
                 self.started = false;
             }
             (Some("prompt"), _, _)
-                if event["last"] == true
-                    && self.sent.is_none()
-                    && event["voicePrompt"]
-                        .as_str()
-                        .is_some_and(|p| !p.trim().is_empty()) =>
+                if self.sent.is_none() && relay_probe::final_prompt(event).is_some() =>
             {
                 self.sent = Some(now);
                 return Action::Reply;
@@ -133,7 +129,11 @@ async fn session(mut socket: WebSocket) {
         match turn.receive(&event, now) {
             Action::Ignore => (),
             Action::Reply => {
-                if socket.send(Message::Text(REPLY.into())).await.is_err() {
+                if socket
+                    .send(Message::Text(relay_probe::reply(REPLY).to_string().into()))
+                    .await
+                    .is_err()
+                {
                     break;
                 }
             }
