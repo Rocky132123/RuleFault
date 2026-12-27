@@ -1,4 +1,9 @@
 # Changes
+## Unreleased · Phase 2 · 2026-12-27
+- Added a Rust library module for typed factory constraints, stable IDs, reported sources, simulated decision rights and immutable revision histories.
+- Added confirmed-input capacity checks with versioned conflict details. Rejected stale, repeated and unauthorized decisions.
+- Verified formatting, Clippy and 24 passing tests on Windows, including all eight original tests. The CLI remains unchanged. Authentication, persistence and live integrations remain unimplemented.
+
 ## 0.1.0 · 2026-12-26
 - Added the local capacity check, role-based approval simulation and eight integration tests.
 - Documented the build plan, Windows commands, design decisions, limitations and presentation example in README.md and docs/01-engine.md.
