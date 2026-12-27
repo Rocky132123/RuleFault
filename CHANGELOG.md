@@ -1,4 +1,17 @@
 # Changes
+## Unreleased · Targeted clarification · 2026-12-27
+- Track missing or uncertain factory fields separately so the caller can repair one value and review the complete report.
+- Preserve answers through interruptions and invalidate earlier numbered read-backs after edits. Accept explicit missing clauses without guessing units. Separate owner checks still apply.
+- Passed 63 offline tests, formatting, Clippy and both examples on Windows. No live calls or model requests.
+
+## Unreleased · Documentation policy · 2026-12-27
+- Added the mandatory ten-topic policy to AGENTS.md and the phase template. Each milestone now requires concurrent updates to the phase record, changelog and current status. Phase completion requires implementation, testing and documentation.
+- Expanded the Phase 5 record with design alternatives, programming concepts, measured test durations and judging evidence. Earlier phase records remain intact. No runtime changes in this documentation update.
+
+## Unreleased · Phase 5 offline intake · 2026-12-27
+- Added typed order, rate and hours read-back to the synthetic demo. A matching repeat creates three unconfirmed inputs. Scripted owners review each one separately.
+- Passed 54 tests, formatting, Clippy and both examples on Windows. Five new tests cover corrections, mismatches, invalid reports, interruptions and authority boundaries. No model or live provider was tested.
+
 ## Unreleased · Offline relay simulation · 2026-12-27
 - Added a local read-back and confirmation exercise, disconnected-session tests and an offline Windows runner. Live-facing code remains limited to the fixed probe.
 - Passed 37 domain and 12 relay tests, formatting, Clippy and both examples locally. Live speech and provider latency remain unverified.

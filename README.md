@@ -5,7 +5,7 @@ One call should let a worker report a production blocker, hear why the current p
 
 ## Plan and milestones (IST)
 - Dec 26 · Define a reproducible conflict and test the decision engine.
-- Dec 27–30 · Prove one live ConversationRelay round trip to a Rust Axum WebSocket over WSS. Confirm available Twilio credits and number access first. Measure delay, interrupt speech and recover after disconnect. Use synthetic reports.
+- Dec 27–30 · Exercise the ConversationRelay workflow offline. The credit request was submitted. Live testing awaits approval after January 4, 2027 and confirmation of test number access.
 - Dec 31–Jan 5 · Extract typed fields from speech, read back uncertain values, get confirmation. Test missing and misheard numbers. Keep model output separate from trusted identity and approval.
 - Jan 6–12 · Link an authenticated supervisor to one pending case. Store revisions and decisions, reject stale or repeated approvals, test refusal. Add a simple timeline.
 - Jan 13–19 · Run full calls including failure cases. Record latency and credit consumption. Freeze features.
@@ -15,7 +15,7 @@ One call should let a worker report a production blocker, hear why the current p
 ## Windows quick start
 For the complete offline check in this workspace, run `.\check-offline.cmd --workspace-tools` from the folder containing Cargo.toml. For a standard Windows installation with cached dependencies and build tools on PATH, run `.\check-offline.cmd`.
 
-The [local relay exercise](docs/phases/PHASE-04-OFFLINE.md) uses simulated messages. Run `cargo run --offline --locked --manifest-path probe/Cargo.toml --example simulate` to see how a request reaches the owner. No Twilio account or live connection is used.
+Run `cargo run --offline --locked --manifest-path probe/Cargo.toml --example simulate` to follow a [three-field factory report](docs/phases/PHASE-05-INTAKE.md) through read-back, simulated input checks and [owner review](docs/phases/PHASE-04-OFFLINE.md). No Twilio account or live connection is used.
 
 Install stable Rust with Cargo from https://rustup.rs if needed. Extract the archive and open the folder containing Cargo.toml in VS Code. In PowerShell run:
 
@@ -38,4 +38,6 @@ Read docs/01-engine.md alongside src/lib.rs. For each feature or fix, update the
 Read [`docs/CURRENT-STATUS.md`](docs/CURRENT-STATUS.md) before interpreting the baseline as a working voice agent.
 Follow [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md) and [`AGENTS.md`](AGENTS.md).
 
-On Windows with Rust 1.101.0, all 37 domain tests and 12 relay tests passed. See the [test output and demos](docs/phases/OFFLINE-RESULTS-2026-12-27.md). Live calls and authentication remain unverified.
+The simulation asks for one unclear field at a time. Try the [numbered read-back walkthrough](docs/phases/PHASE-05-INTAKE.md#targeted-clarification--2026-12-27) to see a rate correction.
+
+On Windows with Rust 1.101.0, all 37 domain tests and 26 relay tests passed. See the [latest verification](docs/phases/PHASE-05-INTAKE.md#clarification-verification). Live calls and authentication remain unverified.

@@ -1,8 +1,7 @@
 //! Compiled only by the local example and integration tests.
 use relay_probe::{final_prompt, reply};
 use rulefault::constraints::{
-    resolution::State, Assessment, CaseId, Constraint, ConstraintId, Definition, FactoryCase, Kind,
-    Review, Source, StakeholderId,
+    resolution::State, Assessment, Constraint, FactoryCase, Review, Source, StakeholderId,
 };
 use serde_json::Value;
 use std::num::{NonZeroU32, NonZeroU64};
@@ -11,26 +10,7 @@ fn id(n: u64) -> NonZeroU64 {
     NonZeroU64::new(n).unwrap()
 }
 
-/// Synthetic trusted setup is separate from all incoming messages.
-pub fn fixture() -> FactoryCase {
-    let defs = [
-        (1, Kind::RequiredUnits, 100),
-        (2, Kind::UnitsPerHour, 20),
-        (3, Kind::AvailableHours, 3),
-    ]
-    .map(|(index, kind, value)| Definition {
-        id: ConstraintId(id(index)),
-        initial: Constraint::new(kind, value).unwrap(),
-        reporter: StakeholderId(id(20)),
-        owner: StakeholderId(id(10 + index)),
-        source: Source::FactoryReport,
-    });
-    let mut case = FactoryCase::new(CaseId(id(1)), defs).unwrap();
-    for d in defs {
-        case.approve(d.owner, case.review(d.id).unwrap()).unwrap();
-    }
-    case
-}
+pub mod intake;
 
 fn number(word: &str) -> Option<NonZeroU32> {
     let value = match word {
@@ -53,28 +33,38 @@ fn number(word: &str) -> Option<NonZeroU32> {
 }
 
 #[derive(Default)]
-pub struct Session {
+struct Channel {
     ready: bool,
+}
+
+#[derive(Default)]
+pub struct Session {
+    channel: Channel,
     readback: Option<(Review, NonZeroU32)>,
 }
 
 const RETRY: &str = "Please say request, a positive whole number, and hours.";
 const PENDING: &str = "Request pending owner review. No operational permission was granted.";
 
-impl Session {
-    // A new socket gets a fresh Session. Only the synthetic case outlives the socket.
-    pub fn receive(&mut self, case: &mut FactoryCase, event: &Value, now: u64) -> Option<Value> {
+impl Channel {
+    // A final turn consumes the previous draft, including on malformed input.
+    fn turn<'a, T>(
+        &mut self,
+        event: &'a Value,
+        draft: &mut Option<T>,
+    ) -> Option<(&'a str, Option<T>)> {
         match event["type"].as_str() {
             Some("setup") if !self.ready => {
                 self.ready = true;
                 return None;
             }
             Some("setup" | "error") => {
-                *self = Self::default();
+                self.ready = false;
+                *draft = None;
                 return None;
             }
             Some("interrupt") => {
-                self.readback = None;
+                *draft = None;
                 return None;
             }
             Some("prompt") if self.ready => (),
@@ -83,15 +73,26 @@ impl Session {
         if event["last"] == false {
             return None;
         }
-        let Some(text) = final_prompt(event) else {
-            self.readback = None;
+        Some((final_prompt(event).unwrap_or_default(), draft.take()))
+    }
+}
+
+impl Session {
+    pub fn receive(&mut self, case: &mut FactoryCase, event: &Value, now: u64) -> Option<Value> {
+        let (text, previous) = self.channel.turn(event, &mut self.readback)?;
+        if text.is_empty() {
             return Some(reply(RETRY));
-        };
-        Some(reply(&self.respond(case, text, now)))
+        }
+        Some(reply(&self.respond(case, text, now, previous)))
     }
 
-    fn respond(&mut self, case: &mut FactoryCase, text: &str, now: u64) -> String {
-        let previous = self.readback.take();
+    fn respond(
+        &mut self,
+        case: &mut FactoryCase,
+        text: &str,
+        now: u64,
+        previous: Option<(Review, NonZeroU32)>,
+    ) -> String {
         match case.advance_resolution(now) {
             Ok(Some(event)) => {
                 return match event.state {
