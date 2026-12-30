@@ -10,6 +10,10 @@ pushd "%~dp0" || exit /b 1
 call :verify resolution || goto failed
 cd probe || goto failed
 call :verify simulate || goto failed
+cargo test --locked --examples || goto failed
+cargo run --locked --example score -- evaluation/qwen3-cpu.jsonl || goto failed
+cargo run --locked --example simulate -- --replay >nul || goto failed
+cargo run --locked --example score -- target/replay.jsonl || goto failed
 popd
 exit /b 0
 

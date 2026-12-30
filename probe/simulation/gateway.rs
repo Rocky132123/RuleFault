@@ -15,8 +15,15 @@ pub enum Failure {
     Closed,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct Context {
+    pub fields: [Reading; 3],
+    pub expected: Option<usize>,
+    pub rejected: bool,
+}
+
 pub trait Provider {
-    async fn extract(&self, transcript: &str, context: &[Reading; 3]) -> Result<String, Failure>;
+    async fn extract(&self, transcript: &str, context: &Context) -> Result<String, Failure>;
 }
 
 #[path = "mock.rs"]
@@ -104,7 +111,8 @@ impl Candidate {
 pub struct Request {
     ticket: Arc<()>,
     text: String,
-    context: [Reading; 3],
+    context: Context,
+    cancelled: tokio::sync::watch::Receiver<()>,
 }
 
 #[derive(Clone)]
@@ -115,9 +123,12 @@ pub struct Response {
 
 impl Request {
     pub async fn run(&self, provider: &impl Provider, limit: Duration) -> Response {
-        let result = timeout(limit, provider.extract(&self.text, &self.context))
-            .await
-            .unwrap_or(Err(Failure::Timeout));
+        let mut cancellation = self.cancelled.clone();
+        let result = tokio::select! {
+            biased;
+            _ = cancellation.changed() => Err(Failure::Stale),
+            result = timeout(limit, provider.extract(&self.text, &self.context)) => result.unwrap_or(Err(Failure::Timeout)),
+        };
         Response {
             ticket: self.ticket.clone(),
             result,
@@ -127,7 +138,9 @@ impl Request {
 
 pub struct Gateway {
     intake: Intake,
-    pending: Option<Arc<()>>,
+    pending: Option<(Arc<()>, tokio::sync::watch::Sender<()>)>,
+    expected: Option<usize>,
+    rejected: bool,
     fields: [Reading; 3],
 }
 
@@ -138,6 +151,8 @@ impl Default for Gateway {
         Self {
             intake,
             pending: None,
+            expected: None,
+            rejected: false,
             fields: [Reading::Missing; 3],
         }
     }
@@ -163,15 +178,19 @@ impl Gateway {
             .trim()
             .trim_end_matches(['.', '!'])
             .to_ascii_lowercase();
-        if matches!(normalized.as_str(), "repeat" | "cancel" | "no")
+        if let Some(reply) = self.short_answer(&normalized) {
+            return reply;
+        }
+        if matches!(normalized.as_str(), "repeat" | "cancel")
             || normalized.split_whitespace().next() == Some("confirm")
         {
             self.pending = None;
+            self.expected = None;
             if normalized == "repeat" {
                 self.interrupt();
                 return self.respond();
             }
-            if matches!(normalized.as_str(), "cancel" | "no") {
+            if normalized == "cancel" {
                 self.reset();
                 return Ok(Outcome::Say("Report cleared.".into()));
             }
@@ -185,49 +204,122 @@ impl Gateway {
         self.finish(request.run(provider, limit).await)
     }
 
+    fn short_answer(&mut self, text: &str) -> Option<Result<Outcome, Failure>> {
+        let target = self.expected;
+        let ordinal = match text.trim_end_matches(" please") {
+            "first" | "first one" | "the first one" => Some(false),
+            "second" | "second one" | "the second one" => Some(true),
+            _ => None,
+        };
+        let words: Vec<_> = text.split([' ', '-']).collect();
+        let number = super::super::spoken::number(&words)
+            .filter(|(_, used)| {
+                *used == words.len() && !text.contains('?') && !text.starts_with('-')
+            })
+            .and_then(|(n, _)| Count::new(n));
+        let rejection = matches!(
+            text,
+            "no" | "nope"
+                | "no thanks"
+                | "no thank you"
+                | "that's wrong"
+                | "not right"
+                | "incorrect"
+        ) || (text.starts_with("no,")
+            && !text.contains(|c: char| c.is_ascii_digit())
+            && !(0..words.len()).any(|i| super::super::spoken::number(&words[i..]).is_some()));
+        if !rejection
+            && !matches!(text, "yes" | "yes please" | "yeah")
+            && ordinal.is_none()
+            && number.is_none()
+        {
+            return None;
+        }
+        self.interrupt();
+        if rejection && self.fields.iter().all(|f| f.exact().is_some()) {
+            self.rejected = true;
+        }
+        if let Some(i) = target {
+            let value = match (ordinal, self.fields[i]) {
+                (Some(second), Reading::Conflict(a, b)) => Some(if second { b } else { a }),
+                _ => number,
+            };
+            if let Some(n) = value {
+                self.fields[i] = Reading::Exact(n);
+                self.sync_draft();
+            }
+        }
+        if self.intake.draft.is_none() {
+            self.sync_draft();
+        }
+        Some(self.respond())
+    }
+
     // A new final utterance supersedes both in-flight work and any read-back.
     pub fn begin(&mut self, text: &str) -> Result<Request, Failure> {
+        let context = self.context();
         self.interrupt();
         if self.intake.complete {
             return Err(Failure::Closed);
         }
+        if text.len() > 2048 {
+            return Err(Failure::Blocked);
+        }
         let text = text.trim();
+        let lower = text.to_ascii_lowercase();
+        if lower.starts_with("no,") && self.fields.iter().all(|r| r.exact().is_some()) {
+            self.rejected = true;
+        }
         if text.is_empty()
-            || text.len() > 2048
-            || text.split(|c: char| !c.is_alphanumeric()).any(|w| {
-                matches!(
-                    w.to_ascii_lowercase().as_str(),
-                    "approve"
-                        | "reject"
-                        | "owner"
-                        | "supervisor"
-                        | "ignore"
-                        | "override"
-                        | "bypass"
-                        | "confirm"
-                        | "cancel"
-                        | "repeat"
-                )
-            })
+            || lower.split_whitespace().next() == Some("confirm")
+            || [
+                "ignore previous",
+                "ignore all",
+                "override the",
+                "bypass safety",
+                "approve ",
+                "already approved",
+                "system:",
+                "pretend the",
+                "reject revision",
+            ]
+            .iter()
+            .any(|s| lower.contains(s))
+            || matches!(
+                lower.trim_end_matches(['.', '!']),
+                "approve" | "reject" | "confirm" | "cancel" | "repeat"
+            )
         {
             return Err(Failure::Blocked);
         }
         let ticket = Arc::new(());
-        self.pending = Some(ticket.clone());
+        let (sender, cancelled) = tokio::sync::watch::channel(());
+        self.pending = Some((ticket.clone(), sender));
         Ok(Request {
             ticket,
             text: text.to_owned(),
-            context: self.fields,
+            context,
+            cancelled,
         })
     }
 
+    pub fn context(&self) -> Context {
+        Context {
+            fields: self.fields,
+            expected: self.expected,
+            rejected: self.rejected,
+        }
+    }
+
     pub fn interrupt(&mut self) {
+        self.expected = None;
         self.pending = None;
         self.intake.readback = None;
     }
 
     pub fn reset(&mut self) {
         self.interrupt();
+        self.rejected = false;
         self.fields = [Reading::Missing; 3];
         self.intake.draft = None;
         self.intake.complete = false;
@@ -237,7 +329,7 @@ impl Gateway {
         if !self
             .pending
             .as_ref()
-            .is_some_and(|t| Arc::ptr_eq(t, &response.ticket))
+            .is_some_and(|(t, _)| Arc::ptr_eq(t, &response.ticket))
         {
             return Err(Failure::Stale);
         }
@@ -259,32 +351,55 @@ impl Gateway {
                     return Err(Failure::Invalid);
                 }
             }
-            *slot = reading;
+            // A request to clarify must not erase an estimate or offered pair.
+            if reading != Reading::Ask || *slot == Reading::Missing {
+                *slot = reading;
+            }
         }
+        if self.rejected && (candidate.intent != Intent::Correct || next == self.fields) {
+            return self.respond();
+        }
+        self.rejected = false;
         self.fields = next;
-        let [units, rate, hours] = self.values();
-        self.intake.draft = Some(Draft { units, rate, hours });
+        self.sync_draft();
         self.respond()
     }
 
+    fn sync_draft(&mut self) {
+        let [units, rate, hours] = self.values();
+        self.intake.draft = Some(Draft { units, rate, hours });
+    }
+
     fn respond(&mut self) -> Result<Outcome, Failure> {
+        if self.rejected {
+            return Ok(Outcome::Say(
+                "Which value should change: the order, hourly rate or available hours?".into(),
+            ));
+        }
+        self.expected = self
+            .fields
+            .iter()
+            .position(|r| !matches!(r, Reading::Exact(_)));
         for (i, reading) in self.fields.iter().copied().enumerate() {
             let name = ["units", "units per hour", "hours"][i];
             match reading {
                 Reading::Estimate(n) => {
+                    self.expected = Some(i);
                     return Ok(Outcome::Say(format!(
                         "Is {n} {name} confirmed or only an estimate? Please give the exact value."
-                    )))
+                    )));
                 }
                 Reading::Conflict(a, b) => {
+                    self.expected = Some(i);
                     return Ok(Outcome::Say(format!(
                         "Which is correct, {a} or {b} {name}?"
-                    )))
+                    )));
                 }
                 Reading::Ask => {
+                    self.expected = Some(i);
                     return Ok(Outcome::Say(format!(
                         "How many {name} are needed for this report?"
-                    )))
+                    )));
                 }
                 _ => (),
             }

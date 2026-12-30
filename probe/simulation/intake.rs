@@ -164,6 +164,7 @@ pub struct Intake {
     readback: Option<Report>,
     version: u64,
     complete: bool,
+    needs_correction: bool,
 }
 
 impl Intake {
@@ -173,14 +174,20 @@ impl Intake {
         }
         if matches!(event["type"].as_str(), Some("setup" | "error")) {
             self.draft = None;
+            self.needs_correction = false;
         }
         let (text, previous) = self.channel.turn(event, &mut self.readback)?;
         let normalized = text.trim_end_matches(['.', '!']).to_ascii_lowercase();
         let words: Vec<_> = normalized.split_whitespace().collect();
         match words.as_slice() {
-            ["cancel"] | ["no"] => {
+            ["cancel"] => {
                 self.draft = None;
+                self.needs_correction = false;
                 return Some(Outcome::Say("Report cleared.".into()));
+            }
+            ["no"] => {
+                self.needs_correction = self.draft.and_then(Draft::report).is_some();
+                return Some(self.retry());
             }
             ["confirm", fields @ ..] => {
                 if let Some(report) = previous {
@@ -204,11 +211,16 @@ impl Intake {
                     return Some(self.retry());
                 };
                 self.draft = Some(draft);
+                self.needs_correction = false;
             }
             ["repeat"] => (),
             _ => {
+                let before = self.draft.and_then(Draft::report);
                 if self.draft.as_mut().and_then(|d| d.update(&words)).is_none() {
                     return Some(self.retry());
+                }
+                if before != self.draft.and_then(Draft::report) {
+                    self.needs_correction = false;
                 }
             }
         }
@@ -216,6 +228,9 @@ impl Intake {
     }
 
     fn read_back(&mut self) -> Option<Outcome> {
+        if self.needs_correction {
+            return Some(self.retry());
+        }
         let Some(report) = self.draft.and_then(Draft::report) else {
             return Some(self.retry());
         };
@@ -230,6 +245,11 @@ impl Intake {
     }
 
     fn retry(&self) -> Outcome {
+        if self.needs_correction {
+            return Outcome::Say(
+                "Say report to start over, or correct one value. Which value should change?".into(),
+            );
+        }
         let message = match self.draft {
             None => "Say report followed by units, rate and available hours.",
             Some(draft) => draft

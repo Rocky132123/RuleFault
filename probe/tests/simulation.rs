@@ -589,3 +589,18 @@ fn partial_and_malformed_prompts_cannot_supply_clarifications() {
 
 #[path = "simulation/gateway.rs"]
 mod gateway_tests;
+
+#[test]
+fn grammar_no_retains_the_draft_but_requires_a_changed_number() {
+    let mut s = intake();
+    answer(&mut s, REPORT);
+    assert!(answer(&mut s, "no").contains("should change"));
+    answer(&mut s, CONFIRM);
+    assert!(answer(&mut s, "correct three hours").contains("should change"));
+    let reply = answer(&mut s, "correct six hours");
+    assert!(reply.contains("100 units at 20 units per hour for 6 hours"));
+    assert!(matches!(
+        s.receive(&prompt("confirm report 2")),
+        Some(Outcome::Reported(_))
+    ));
+}

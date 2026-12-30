@@ -1,4 +1,8 @@
 //! Offline transcript with a separate simulated owner and synthetic elapsed seconds.
+#[path = "../evaluation/run.rs"]
+mod evaluation;
+#[path = "../simulation/ollama.rs"]
+mod ollama;
 #[path = "../simulation/mod.rs"]
 mod simulation;
 use rulefault::constraints::resolution::{Action, Request, State};
@@ -15,6 +19,40 @@ use std::num::NonZeroU64;
 
 #[tokio::main]
 async fn main() {
+    match std::env::args().nth(1).as_deref() {
+        Some("--local-eval") => return evaluation::evaluate(false).await,
+        Some("--replay") => return evaluation::evaluate(true).await,
+        Some("--local") => {
+            let mut gateway = Gateway::default();
+            println!(
+                "Synthetic reports only. Say cancel to clear a report. No owner decisions here."
+            );
+            use std::io::{BufRead, Read};
+            let mut input = std::io::stdin().lock();
+            loop {
+                let mut text = String::new();
+                let Ok(1..) = input.by_ref().take(2051).read_line(&mut text) else {
+                    break;
+                };
+                if text.len() > 2050 {
+                    println!("Input too long. Session ended.");
+                    break;
+                }
+                let text = text.trim_end_matches(['\r', '\n']);
+                match gateway.turn(text,&ollama::Ollama,std::time::Duration::from_secs(60)).await {
+                    Ok(Outcome::Say(reply))=>println!("{reply}"),
+                    Ok(Outcome::Reported(report))=>{
+                        assert!(report.open().assess().is_err());
+                        println!("Read-back received. All three owner confirmations remain pending.");
+                        break;
+                    }
+                    Err(reason)=>println!("{reason:?}. No change applied. Say repeat to review prior inputs or cancel to clear them."),
+                }
+            }
+            return;
+        }
+        _ => (),
+    }
     println!("Fixed grammar");
     resolve(grammar_report());
     println!("Scripted model provider");
