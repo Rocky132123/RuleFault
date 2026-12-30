@@ -46,4 +46,16 @@ Run the 43-scenario evaluation from the repository root with cached dependencies
 
     cargo test --offline --locked --manifest-path probe/Cargo.toml --test simulation transcript_evaluation -- --nocapture
 
-On Windows with Rust 1.101.0, all 37 domain tests and 35 relay tests passed. See the [latest verification](docs/phases/PHASE-05-GATEWAY.md#verification). Real-model accuracy, live calls and authentication remain unverified.
+## Phase 5C · Local inference
+
+The [64-scenario evaluation](docs/phases/PHASE-05C-LOCAL.md) used a cached Qwen3 4B Instruct model on CPU. Review the saved predictions without installing Ollama by running these commands from the repository root.
+
+    cargo run --offline --locked --manifest-path probe/Cargo.toml --example score -- probe/evaluation/qwen3-cpu.jsonl
+    cargo run --offline --locked --manifest-path probe/Cargo.toml --example simulate -- --replay
+    cargo run --offline --locked --manifest-path probe/Cargo.toml --example score -- probe/target/replay.jsonl
+
+For interactive synthetic text only, use `cargo run --offline --locked --manifest-path probe/Cargo.toml --example simulate -- --local` with Ollama already running locally and `qwen3:4b-instruct` installed. The adapter never pulls a model. “No” keeps a rejected report for correction. “Cancel” clears it.
+
+The [reviewed replay](docs/phases/PHASE-05C-LOCAL.md#review--2026-12-30) matched 181/192 final fields and 57/64 response categories. It retained 0 unsupported amounts among 155 draft numbers on this set. Timings come from the original run. New wording still needs independent testing.
+
+All 92 local tests passed on Windows with Rust 1.101.0. Real inference produced errors. Live calls and authentication remain unverified.

@@ -1,4 +1,13 @@
 # Changes
+## Unreleased · Phase 5C review · 2026-12-30
+- Reproduced both earlier scores and added checks for duplicate JSON keys, ambiguous answers, wrong units and mixed estimates. Preserve two independently supported neighboring fields when a new report contains an unsupported third value.
+- Reviewed replay matched 181/192 field states, 24/27 questions and 57/64 response categories, with 0/155 unsupported draft amounts on this set. All 92 Windows tests passed, along with formatting, Clippy, demos and one local Qwen CPU smoke test.
+
+## Unreleased · Phase 5C · 2026-12-27
+- Evaluated 64 independent inputs on a cached Qwen3 4B Instruct model using Ollama on CPU. Added separate labels, a Rust scorer and offline replay. The model matched 60 of 68 supplied fields and proposed 16 unsupported amounts.
+- Added expected-field context, short answers, correction after “no”, cancellation of pending inference and local-only bounded responses. A stricter replay removed unsupported draft numbers on this set but also discarded some valid fields.
+- Passed 83 tests, formatting, Clippy, demonstrations and replay. Real calls and authentication remain unverified.
+
 ## Unreleased · Offline model gateway · 2026-12-27
 - Added a synthetic transcript study for provider-independent factory report interpretation.
 - Added a Rust provider interface, a scripted adapter, strict candidate validation and one-use response tracking. Both demo paths use the same read-back and simulated owner checks.

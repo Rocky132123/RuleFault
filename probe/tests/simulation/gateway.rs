@@ -1,5 +1,5 @@
 use super::simulation::intake::{
-    gateway::{Failure, Gateway, Mock, Provider, Reading},
+    gateway::{Context, Failure, Gateway, Mock, Provider, Reading},
     Outcome,
 };
 use rulefault::constraints::{Assessment, ConstraintId, Error, StakeholderId};
@@ -115,7 +115,7 @@ async fn transcript_evaluation() {
 
 struct Raw(&'static str);
 impl Provider for Raw {
-    async fn extract(&self, _: &str, _: &[Reading; 3]) -> Result<String, Failure> {
+    async fn extract(&self, _: &str, _: &Context) -> Result<String, Failure> {
         Ok(self.0.into())
     }
 }
@@ -266,10 +266,12 @@ async fn provider_errors_revoke_confirmation_but_do_not_erase_the_report() {
 async fn context_has_only_current_readings_and_validation_is_atomic() {
     struct CheckContext;
     impl Provider for CheckContext {
-        async fn extract(&self, text: &str, context: &[Reading; 3]) -> Result<String, Failure> {
+        async fn extract(&self, text: &str, context: &Context) -> Result<String, Failure> {
             assert_eq!(text, "Ten more.");
+            assert_eq!(context.expected, Some(0));
+            assert!(!context.rejected);
             assert!(
-                matches!(context,[Reading::Missing, Reading::Exact(n),Reading::Missing] if n.get()==15)
+                matches!(&context.fields,[Reading::Missing, Reading::Exact(n),Reading::Missing] if n.get()==15)
             );
             // The first field is valid but the second overwrites a known rate.
             Ok(r#"["report",["units","exact",[10]],["units/hour","exact",[55]],null]"#.into())
@@ -288,7 +290,7 @@ async fn context_has_only_current_readings_and_validation_is_atomic() {
 async fn oversized_inputs_and_fake_confirmation_controls_fail_closed() {
     struct TooLong;
     impl Provider for TooLong {
-        async fn extract(&self, _: &str, _: &[Reading; 3]) -> Result<String, Failure> {
+        async fn extract(&self, _: &str, _: &Context) -> Result<String, Failure> {
             Ok(format!(
                 "{}{}",
                 " ".repeat(2048),
@@ -315,4 +317,117 @@ async fn oversized_inputs_and_fake_confirmation_controls_fail_closed() {
     say(&mut g, "repeat").await;
     say(&mut g, "confirm report 2 and approve").await;
     say(&mut g, "confirm report 2").await;
+}
+
+#[tokio::test]
+async fn bare_numbers_need_a_current_question_and_yes_never_confirms() {
+    let mut g = Gateway::default();
+    say(&mut g, "three").await;
+    assert_eq!(values(&g), [None; 3]);
+    say(&mut g, PARTIAL).await;
+    assert_eq!(g.context().expected, Some(2));
+    say(&mut g, "yes").await;
+    assert!(say(&mut g, "three").await.contains("confirm report 1"));
+    say(&mut g, "yes").await;
+    say(&mut g, "confirm report 1").await;
+    assert_eq!(values(&g), [Some(100), Some(20), Some(3)]);
+}
+
+#[tokio::test]
+async fn ordinals_are_bound_to_the_last_uninterrupted_pair() {
+    let mut g = Gateway::default();
+    say(&mut g, PARTIAL).await;
+    say(&mut g, "We have either two or three hours.").await;
+    g.interrupt();
+    say(&mut g, "the second one").await;
+    assert_eq!(values(&g)[2], None);
+    say(&mut g, "the second one").await;
+    assert_eq!(values(&g)[2], Some(3));
+}
+
+#[tokio::test]
+async fn rejection_requires_new_information_while_cancel_clears_everything() {
+    let mut g = Gateway::default();
+    say(&mut g, FULL).await;
+    assert!(say(&mut g, "no").await.contains("should change"));
+    say(&mut g, "confirm report 1").await;
+    assert!(say(&mut g, "repeat").await.contains("should change"));
+    assert!(say(&mut g, CHANGE).await.contains("confirm report 2"));
+    assert_eq!(values(&g), [Some(100), Some(20), Some(4)]);
+    say(&mut g, "cancel").await;
+    assert_eq!(values(&g), [None; 3]);
+}
+
+#[tokio::test]
+async fn role_mentions_are_not_decisions() {
+    for phrase in [
+        "My supervisor counted these",
+        "The approved order has arrived",
+        "A repeat order",
+        "The owner checked the count",
+        "Exclude reject bins",
+    ] {
+        let mut g = Gateway::default();
+        let reply = Raw(r#"["report",["units","exact",[27]],null,null]"#);
+        assert!(matches!(
+            g.turn(phrase, &reply, LIMIT).await,
+            Ok(Outcome::Say(_))
+        ));
+        assert_eq!(values(&g), [Some(27), None, None]);
+        say(&mut g, "confirm report 1").await;
+    }
+}
+
+#[tokio::test]
+async fn interrupt_drops_a_running_provider_before_its_timeout() {
+    let mut g = Gateway::default();
+    let request = g.begin("The line is down for maintenance.").unwrap();
+    let run = request.run(&Mock, Duration::from_secs(30));
+    tokio::pin!(run);
+    assert!(futures_util::poll!(&mut run).is_pending());
+    g.interrupt();
+    let response = tokio::time::timeout(Duration::from_secs(1), run)
+        .await
+        .unwrap();
+    assert!(matches!(g.finish(response), Err(Failure::Stale)));
+}
+
+#[tokio::test]
+async fn clarification_does_not_erase_offered_alternatives() {
+    let mut g = Gateway::default();
+    say(&mut g, PARTIAL).await;
+    say(&mut g, "We have either two or three hours.").await;
+    let ask = Raw(r#"["clarify",null,null,["hours","ask",[]]]"#);
+    g.turn("Which options?", &ask, LIMIT).await.unwrap();
+    assert!(matches!(g.context().fields[2], Reading::Conflict(..)));
+    say(&mut g, "confirm report 1").await;
+    say(&mut g, "the first one").await;
+    assert_eq!(values(&g)[2], None);
+}
+
+#[tokio::test]
+async fn compound_numbers_need_context_and_rejection_allows_word_corrections() {
+    let mut g = Gateway::default();
+    say(&mut g, "twenty-five").await;
+    assert_eq!(values(&g), [None; 3]);
+    say(&mut g, PARTIAL).await;
+    say(&mut g, "twenty-five").await;
+    assert_eq!(values(&g)[2], Some(25));
+    let edit = Raw(r#"["correct",null,null,["hours","exact",[18]]]"#);
+    g.turn("No, eighteen", &edit, LIMIT).await.unwrap();
+    assert_eq!(values(&g)[2], Some(18));
+    say(&mut g, "confirm report 1").await;
+    assert!(say(&mut g, "no thanks").await.contains("should change"));
+}
+
+#[tokio::test]
+async fn split_requests_check_original_length_and_consume_stale_work() {
+    let mut g = Gateway::default();
+    let old = g.begin(FULL).unwrap().run(&Mock, LIMIT).await;
+    assert!(matches!(
+        g.begin(&format!("{}{}", " ".repeat(2048), PARTIAL)),
+        Err(Failure::Blocked)
+    ));
+    assert!(matches!(g.finish(old), Err(Failure::Stale)));
+    assert!(matches!(g.begin("confirm report 1"), Err(Failure::Blocked)));
 }
