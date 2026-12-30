@@ -13,7 +13,8 @@ sha1 = "0.10"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
 
 [dev-dependencies]
-serde = "1"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
 tokio = { version = "1", features = ["io-util", "net", "sync"] }
 rulefault = { path = ".." }
 futures-util = "0.3"
