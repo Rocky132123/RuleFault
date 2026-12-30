@@ -1,4 +1,8 @@
 # Changes
+## Unreleased · Phase 5D.1 · 2026-12-30
+- Added 100 synthetic conversations, 43 multi-turn, with separate provisional proposals, offline blind or assisted review, SHA-256 manifests and freeze checks. Human review is pending for all 100.
+- Added per-category metric calculations and development fixtures. All 109 local tests passed. No new inference. The earlier evaluations remain regression evidence.
+
 ## Unreleased · Phase 5C review · 2026-12-30
 - Reproduced both earlier scores and added checks for duplicate JSON keys, ambiguous answers, wrong units and mixed estimates. Preserve two independently supported neighboring fields when a new report contains an unsupported third value.
 - Reviewed replay matched 181/192 field states, 24/27 questions and 57/64 response categories, with 0/155 unsupported draft amounts on this set. All 92 Windows tests passed, along with formatting, Clippy, demos and one local Qwen CPU smoke test.

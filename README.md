@@ -59,3 +59,15 @@ For interactive synthetic text only, use `cargo run --offline --locked --manifes
 The [reviewed replay](docs/phases/PHASE-05C-LOCAL.md#review--2026-12-30) matched 181/192 final fields and 57/64 response categories. It retained 0 unsupported amounts among 155 draft numbers on this set. Timings come from the original run. New wording still needs independent testing.
 
 All 92 local tests passed on Windows with Rust 1.101.0. Real inference produced errors. Live calls and authentication remain unverified.
+
+## Phase 5D.1 · Review the independent holdout
+
+The 43 scripted cases and 64 previously evaluated Qwen turns are regression data. The new [review guide](docs/phases/PHASE-05D-INDEPENDENT-EVALUATION.md#3-manual-review) covers 100 synthetic scenarios, including 43 multi-turn conversations. All 100 proposals are provisional at delivery. No human decisions, frozen snapshot or holdout predictions exist yet.
+
+From the repository root on this Windows workspace, start with
+
+    .\review.cmd status
+    .\review.cmd pending
+    .\review.cmd show A01
+
+For blind review, write your answers before opening the proposal. For assisted review, run `.\review.cmd proposed A01`. Read the guide before recording any decision. Progress is local and ignored by Git. Back up `probe/evaluation/holdout/reviews/` privately. The review tool never calls Ollama. Use `.\review.cmd demo` for a hand-scored development fixture. All 109 Windows tests passed. Fresh installations need cached dependencies including sha2 and serde_derive for offline use.

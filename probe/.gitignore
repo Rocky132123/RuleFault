@@ -1,2 +1,4 @@
 /target/
 .env*
+/evaluation/holdout/reviews/
+/evaluation/holdout/answer.json

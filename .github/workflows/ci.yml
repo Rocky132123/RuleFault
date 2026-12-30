@@ -29,3 +29,5 @@ jobs:
           cargo run --locked --example score -- evaluation/qwen3-cpu.jsonl
           cargo run --locked --example simulate -- --replay
           cargo run --locked --example score -- target/replay.jsonl
+          cargo run --locked --example review -- status
+          cargo run --locked --example review -- demo
