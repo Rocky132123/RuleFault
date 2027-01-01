@@ -1,4 +1,9 @@
 # Changes
+## Unreleased · Phase 5D.1B · 2027-01-01
+- Fixed the review tool replacing saved decisions without warning. Changing a decision now needs `revise`, the current fingerprint and a reason. Earlier decisions stay in private local history.
+- Damaged or outdated records are reported instead of appearing pending. Added progress, validation, recovery, verified backup and restore commands that never overwrite current decisions. CI now names failing review tests. Broadened the Git ignore rule to `reviews*/`.
+- All 137 local tests passed, including 28 new ones on synthetic fixtures. The dataset fingerprint is unchanged. Human review remains at 0 of 100 and no inference was run.
+
 ## Unreleased · Phase 5D.1 · 2026-12-30
 - Added 100 synthetic conversations, 43 multi-turn, with separate provisional proposals, offline blind or assisted review, SHA-256 manifests and freeze checks. Human review is pending for all 100.
 - Added per-category metric calculations and development fixtures. All 109 local tests passed. No new inference. The earlier evaluations remain regression evidence.

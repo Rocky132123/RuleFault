@@ -12,6 +12,8 @@ Build one reliable Twilio Track 1 voice workflow: worker reports a verified nume
 6. **Persistence and dashboard:** PostgreSQL transactions, audit history, read-only live visualization.
 7. **Evaluation + submission:** 100+ scenario tests where feasible, measured p50/p95, real phone tests, public MIT repository, under-three-minute demo and judge access.
 
+   - 5D.1 prepared the 100 scenarios. [5D.1B](phases/PHASE-05D1B-REVIEW-SAFETY.md) protects the review records. Genuine human review and an authorized freeze come before any holdout inference in 5D.2.
+
 ## Acceptance gates
 - Stage 1: `cargo test` reproducible on clean checkout; statuses are honest.
 - Stage 2: mutually exclusive constraints return a machine-checkable conflict; all model inputs are confirmed.

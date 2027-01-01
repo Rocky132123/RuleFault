@@ -16,6 +16,8 @@ cargo run --locked --example simulate -- --replay >nul || goto failed
 cargo run --locked --example score -- target/replay.jsonl || goto failed
 cargo run --locked --example review -- status || goto failed
 cargo run --locked --example review -- demo || goto failed
+cargo run --locked --example review -- validate || goto failed
+cargo run --locked --example review -- safety-demo || goto failed
 popd
 exit /b 0
 
