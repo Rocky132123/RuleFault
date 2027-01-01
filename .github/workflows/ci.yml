@@ -25,7 +25,17 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
           cargo run --locked --example simulate
-          cargo test --locked --examples
+      - name: Example and review tests
+        working-directory: probe
+        run: |
+          set -o pipefail
+          if ! cargo test --locked --examples 2>&1 | tee "$RUNNER_TEMP/examples.log"; then
+            grep -E "^test .*FAILED|panicked at|^error" -A1 "$RUNNER_TEMP/examples.log" | sed 's/^/::error::/'
+            exit 1
+          fi
+      - name: Evaluation replay and review checks
+        working-directory: probe
+        run: |
           cargo run --locked --example score -- evaluation/qwen3-cpu.jsonl
           cargo run --locked --example simulate -- --replay
           cargo run --locked --example score -- target/replay.jsonl
