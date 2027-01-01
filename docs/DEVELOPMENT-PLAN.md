@@ -13,6 +13,7 @@ Build one reliable Twilio Track 1 voice workflow: worker reports a verified nume
 7. **Evaluation + submission:** 100+ scenario tests where feasible, measured p50/p95, real phone tests, public MIT repository, under-three-minute demo and judge access.
 
    - 5D.1 prepared the 100 scenarios. [5D.1B](phases/PHASE-05D1B-REVIEW-SAFETY.md) protects the review records. Genuine human review and an authorized freeze come before any holdout inference in 5D.2.
+   - [5E](phases/PHASE-05E-VOICE-ORCHESTRATION.md) joins the Phase 4 voice workflow and Phase 5 gateway in an offline simulation. The Phase 4 live gate stays open. Phase 6 keeps its original scope.
 
 ## Acceptance gates
 - Stage 1: `cargo test` reproducible on clean checkout; statuses are honest.

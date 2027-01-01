@@ -60,3 +60,119 @@ pub(crate) fn number(words: &[&str]) -> Option<(u32, usize)> {
     }
     (base > 0).then_some((base, i))
 }
+
+/// A number in a transcript, with its unit when one follows.
+pub(crate) struct Mention {
+    pub number: u32,
+    pub field: Option<usize>,
+    pub uncertain: bool,
+}
+
+fn dimension(tail: &[&str]) -> Option<usize> {
+    match tail {
+        ["per" | "each" | "every" | "an", "hour", ..]
+        | ["hourly", ..]
+        | [_, "per" | "each" | "every" | "an", "hour", ..]
+        | [_, "hourly", ..] => Some(1),
+        ["hour" | "hours" | "hrs" | "hr", ..] | ["working" | "available", "hours", ..] => Some(2),
+        ["units" | "parts" | "pieces" | "items", ..] => Some(0),
+        _ => None,
+    }
+}
+
+pub(crate) fn mentions(words: &[&str]) -> Vec<Mention> {
+    let mut result = Vec::new();
+    let mut i = 0;
+    let mut uncertain = false;
+    while i < words.len() {
+        if let Some((n, len)) = number(&words[i..]) {
+            let prefix = &words[..i];
+            if !matches!(
+                prefix,
+                [
+                    ..,
+                    "id" | "ticket" | "line" | "shift" | "revision" | "machine" | "number" | "code"
+                ]
+            ) {
+                result.push(Mention {
+                    number: n,
+                    field: dimension(&words[i + len..]),
+                    uncertain,
+                });
+            }
+            uncertain = false;
+            i += len;
+        } else {
+            uncertain |= matches!(
+                words[i],
+                "about"
+                    | "roughly"
+                    | "approximately"
+                    | "maybe"
+                    | "around"
+                    | "might"
+                    | "estimated"
+                    | "perhaps"
+                    | "probably"
+                    | "nearly"
+                    | "almost"
+            );
+            i += 1;
+        }
+    }
+    result
+}
+
+pub(crate) fn unsupported(text: &str, words: &[&str]) -> bool {
+    words.iter().any(|w| {
+        matches!(
+            *w,
+            "minutes"
+                | "minute"
+                | "min"
+                | "mins"
+                | "seconds"
+                | "kilogram"
+                | "pound"
+                | "day"
+                | "week"
+                | "month"
+                | "meters"
+                | "liters"
+                | "kg"
+                | "kilo"
+                | "kilos"
+                | "kilograms"
+                | "pounds"
+                | "half"
+                | "quarter"
+                | "minus"
+                | "negative"
+                | "zero"
+                | "days"
+                | "weeks"
+                | "point"
+                | "thousand"
+                | "million"
+        )
+    }) || words.windows(2).any(|w| {
+        matches!(
+            w,
+            [
+                "per" | "each" | "every",
+                "day" | "shift" | "week" | "second"
+            ]
+        )
+    }) || words
+        .windows(2)
+        .any(|w| w[1] == "second" && number(w).is_some())
+        || text.contains(['/', '−', '%'])
+        || text
+            .as_bytes()
+            .windows(2)
+            .any(|w| w[0] == b'-' && w[1].is_ascii_digit())
+        || text
+            .as_bytes()
+            .windows(3)
+            .any(|w| w[0].is_ascii_digit() && matches!(w[1], b'.' | b',') && w[2].is_ascii_digit())
+}

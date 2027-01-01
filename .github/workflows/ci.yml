@@ -43,3 +43,4 @@ jobs:
           cargo run --locked --example review -- demo
           cargo run --locked --example review -- validate
           cargo run --locked --example review -- safety-demo
+          cargo run --locked --example voice -- --script

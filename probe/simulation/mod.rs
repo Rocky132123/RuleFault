@@ -11,6 +11,7 @@ fn id(n: u64) -> NonZeroU64 {
 }
 
 pub mod intake;
+#[allow(dead_code)] // Each test and example uses a different part.
 pub(crate) mod spoken;
 
 fn number(word: &str) -> Option<NonZeroU32> {

@@ -18,6 +18,7 @@ cargo run --locked --example review -- status || goto failed
 cargo run --locked --example review -- demo || goto failed
 cargo run --locked --example review -- validate || goto failed
 cargo run --locked --example review -- safety-demo || goto failed
+cargo run --locked --example voice -- --script || goto failed
 popd
 exit /b 0
 

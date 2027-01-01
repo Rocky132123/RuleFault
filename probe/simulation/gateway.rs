@@ -28,6 +28,7 @@ pub trait Provider {
 
 #[path = "mock.rs"]
 mod mock;
+#[allow(unused_imports)] // The voice demo supplies its own provider.
 pub use mock::Mock;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,6 +137,22 @@ impl Request {
     }
 }
 
+/// What one final transcript leads to before any provider runs.
+pub enum Step {
+    Reply(Outcome),
+    Cleared,
+    Extract(Request),
+}
+
+/// What the caller must do next, without any wording.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Need {
+    Nothing,
+    Correction,
+    Field(usize, Reading),
+    Confirmation(u64, [Count; 3]),
+}
+
 pub struct Gateway {
     intake: Intake,
     pending: Option<(Arc<()>, tokio::sync::watch::Sender<()>)>,
@@ -167,6 +184,15 @@ impl Gateway {
         provider: &impl Provider,
         limit: Duration,
     ) -> Result<Outcome, Failure> {
+        match self.start(text)? {
+            Step::Reply(outcome) => Ok(outcome),
+            Step::Cleared => Ok(Outcome::Say("Report cleared.".into())),
+            Step::Extract(request) => self.finish(request.run(provider, limit).await),
+        }
+    }
+
+    /// Handles local answers at once. Returns a request when a provider is needed.
+    pub fn start(&mut self, text: &str) -> Result<Step, Failure> {
         if self.intake.complete {
             return Err(Failure::Closed);
         }
@@ -179,7 +205,7 @@ impl Gateway {
             .trim_end_matches(['.', '!'])
             .to_ascii_lowercase();
         if let Some(reply) = self.short_answer(&normalized) {
-            return reply;
+            return reply.map(Step::Reply);
         }
         if matches!(normalized.as_str(), "repeat" | "cancel")
             || normalized.split_whitespace().next() == Some("confirm")
@@ -188,20 +214,34 @@ impl Gateway {
             self.expected = None;
             if normalized == "repeat" {
                 self.interrupt();
-                return self.respond();
+                return self.respond().map(Step::Reply);
             }
             if normalized == "cancel" {
                 self.reset();
-                return Ok(Outcome::Say("Report cleared.".into()));
+                return Ok(Step::Cleared);
             }
             // Only caller text reaches the existing confirmation parser.
             return self
                 .intake
                 .receive(&json!({"type":"prompt","last":true,"voicePrompt":text}))
+                .map(Step::Reply)
                 .ok_or(Failure::Closed);
         }
-        let request = self.begin(text)?;
-        self.finish(request.run(provider, limit).await)
+        self.begin(text).map(Step::Extract)
+    }
+
+    #[allow(dead_code)] // Used by the voice controller, not by every example.
+    pub fn need(&self) -> Need {
+        if self.rejected {
+            return Need::Correction;
+        }
+        if let Some(i) = self.expected {
+            return Need::Field(i, self.fields[i]);
+        }
+        match self.intake.readback {
+            Some(r) => Need::Confirmation(self.intake.version, [r.units, r.rate, r.hours]),
+            None => Need::Nothing,
+        }
     }
 
     fn short_answer(&mut self, text: &str) -> Option<Result<Outcome, Failure>> {

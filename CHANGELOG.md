@@ -1,4 +1,10 @@
 # Changes
+## Unreleased · Phase 5E · 2027-01-01
+- Added an offline voice conversation controller with session, turn and draft identifiers, interruption, silence and provider limits, and separate concurrent calls. It reuses the existing gateway, read-back and owner checks.
+- Repeated, late and malformed events are ignored. Partial speech and silence never confirm a report. Speech over an unfinished read-back revokes it.
+- Added `voice-demo.cmd` with interactive, scripted and timing modes, a small rule-based provider and a mapping for documented ConversationRelay messages. No audio, telephone or Twilio connection was used.
+- All 166 local tests passed, including 29 new ones. The holdout is unchanged and human review remains at 0 of 100.
+
 ## Unreleased · Phase 5D.1B · 2027-01-01
 - Fixed the review tool replacing saved decisions without warning. Changing a decision now needs `revise`, the current fingerprint and a reason. Earlier decisions stay in private local history.
 - Damaged or outdated records are reported instead of appearing pending. Added progress, validation, recovery, verified backup and restore commands that never overwrite current decisions. CI now names failing review tests. Broadened the Git ignore rule to `reviews*/`.

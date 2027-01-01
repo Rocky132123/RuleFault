@@ -83,3 +83,10 @@ A saved decision cannot be replaced by accident. `revise` shows the current one 
     .\review.cmd verify-backup D:\private\review-copy
 
 Run `.\review.cmd help` for all commands and `.\review.cmd safety-demo` for a walkthrough on temporary synthetic data. The [Phase 5D.1B record](docs/phases/PHASE-05D1B-REVIEW-SAFETY.md) explains recovery and limits. All 137 Windows tests passed after this change.
+
+## Phase 5E · Simulate a voice call in text
+
+    .\voice-demo.cmd
+    .\voice-demo.cmd --script
+
+Type what the caller says and interrupt, stay silent or delay an answer with the commands in `/help`. `--script` plays four complete calls. `--debug` shows the session state. On other systems run `cargo run --offline --locked --manifest-path probe/Cargo.toml --example voice`. No audio, telephone, account or model is used by default, and every owner is simulated. The [Phase 5E record](docs/phases/PHASE-05E-VOICE-ORCHESTRATION.md) has diagrams, limits and troubleshooting. All 166 Windows tests passed after this change.
