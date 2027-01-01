@@ -45,6 +45,8 @@ Run these commands in PowerShell from the repository root. [review.cmd](../../re
 5. Check `.\review.cmd saved A01`. Repeat a decision command with a new note to revise it before freezing. Decisions replace that ID's previous local record. Resume with `.\review.cmd pending`. Back up the ignored `reviews/` folder privately. Keep personal information out of notes.
 6. Inspect `.\review.cmd manifest` for the draft JSON. When every case has a genuine decision and at least one is scorable, run `.\review.cmd freeze` once, then `.\review.cmd verify`. Archive the reviewed files and manifest together. Neither command runs inference.
 
+> **Follow-up · 2027-01-01.** Step 5 describes the original tool. Repeating a decision command is now refused. Use `.\review.cmd revise <ID>` to change a decision, and `backup` and `verify-backup` for private copies. See [Phase 5D.1B](PHASE-05D1B-REVIEW-SAFETY.md).
+
 ### How to write an answer
 
 A development-only example starts at eight pieces, two per hour and unknown time. The caller supplies four hours, then confirms the current report. The entire answer file would be

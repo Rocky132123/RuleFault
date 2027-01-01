@@ -31,3 +31,5 @@ jobs:
           cargo run --locked --example score -- target/replay.jsonl
           cargo run --locked --example review -- status
           cargo run --locked --example review -- demo
+          cargo run --locked --example review -- validate
+          cargo run --locked --example review -- safety-demo

@@ -71,3 +71,15 @@ From the repository root on this Windows workspace, start with
     .\review.cmd show A01
 
 For blind review, write your answers before opening the proposal. For assisted review, run `.\review.cmd proposed A01`. Read the guide before recording any decision. Progress is local and ignored by Git. Back up `probe/evaluation/holdout/reviews/` privately. The review tool never calls Ollama. Use `.\review.cmd demo` for a hand-scored development fixture. All 109 Windows tests passed. Fresh installations need cached dependencies including sha2 and serde_derive for offline use.
+
+### Protect review decisions
+
+A saved decision cannot be replaced by accident. `revise` shows the current one and asks for its fingerprint and a reason. Earlier decisions stay in local history.
+
+    .\review.cmd progress
+    .\review.cmd validate
+    .\review.cmd revise A01
+    .\review.cmd backup D:\private\review-copy
+    .\review.cmd verify-backup D:\private\review-copy
+
+Run `.\review.cmd help` for all commands and `.\review.cmd safety-demo` for a walkthrough on temporary synthetic data. The [Phase 5D.1B record](docs/phases/PHASE-05D1B-REVIEW-SAFETY.md) explains recovery and limits. All 136 Windows tests passed after this change.
