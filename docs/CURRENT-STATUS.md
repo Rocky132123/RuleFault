@@ -8,7 +8,7 @@ Follow the [mandatory policy](../AGENTS.md) and [phase template](template.md) th
 Phase 5C passed its local acceptance checks. The [review](phases/PHASE-05C-LOCAL.md#review--2026-12-30) separates saved CPU measurements from deterministic replay.
 
 ## Available in this package
-- [Phase 5D.1B](phases/PHASE-05D1B-REVIEW-SAFETY.md) protects human review decisions from accidental replacement and adds history, recovery and verified private backups. All 136 local tests passed, including 27 new ones. Human decisions remain 0, pending 100, unfrozen. No holdout inference took place.
+- [Phase 5D.1B](phases/PHASE-05D1B-REVIEW-SAFETY.md) protects human review decisions from accidental replacement and adds history, recovery and verified private backups. All 137 local tests passed, including 28 new ones. Human decisions remain 0, pending 100, unfrozen. No holdout inference took place.
 - [Phase 5D.1](phases/PHASE-05D-INDEPENDENT-EVALUATION.md) passed 109 local tests including 17 new review and metric tests. The 100 new cases include 43 multi-turn conversations. All labels are provisional. Human decisions 0, pending 100, unfrozen. No holdout inference or scoring took place.
 - [Phase 5C](phases/PHASE-05C-LOCAL.md) evaluated 64 synthetic turns on Qwen3 4B Instruct via local Ollama. The CPU run matched 60/68 supplied fields, with p50 2,138 ms and p95 2,414 ms. Reviewed replay matched 181/192 final field states, 24/27 questions and 57/64 responses. There were 0/155 unsupported draft amounts on this set. More independent testing is needed.
 - The [offline model gateway](phases/PHASE-05-GATEWAY.md) validates typed suggestions, asks about estimates and conflicts, and discards duplicate or stale responses. All 43 scripted scenarios passed.

@@ -316,6 +316,16 @@ pub struct Progress {
     pub next: Vec<String>,
 }
 
+/// Held while files are checked and written. Unlocks explicitly because closing the file is not
+/// enough while a child process that is starting still holds an inherited copy.
+pub struct Lock(pub fs::File);
+impl Drop for Lock {
+    fn drop(&mut self) {
+        // If this fails the system still releases the lock when the last handle closes.
+        let _ = self.0.unlock();
+    }
+}
+
 pub struct Store<'a> {
     pub dir: PathBuf,
     pub cases: &'a Cases,
@@ -337,8 +347,8 @@ impl<'a> Store<'a> {
     pub fn frozen(&self) -> Result<bool> {
         exists(&self.dir.join("frozen.json"))
     }
-    /// The operating system releases this lock when the returned file closes, even after a crash.
-    pub fn lock(&self) -> Result<fs::File> {
+    /// Fails at once if another process holds the lock. The system releases it after a crash.
+    pub fn lock(&self) -> Result<Lock> {
         let file = fs::File::options()
             .create(true)
             .truncate(false)
@@ -351,7 +361,7 @@ impl<'a> Store<'a> {
             }
             fs::TryLockError::Error(e) => format!("cannot lock review storage: {e}"),
         })?;
-        Ok(file)
+        Ok(Lock(file))
     }
     fn history_dir(&self, id: &str) -> PathBuf {
         self.dir.join("history").join(id)

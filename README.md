@@ -82,4 +82,4 @@ A saved decision cannot be replaced by accident. `revise` shows the current one 
     .\review.cmd backup D:\private\review-copy
     .\review.cmd verify-backup D:\private\review-copy
 
-Run `.\review.cmd help` for all commands and `.\review.cmd safety-demo` for a walkthrough on temporary synthetic data. The [Phase 5D.1B record](docs/phases/PHASE-05D1B-REVIEW-SAFETY.md) explains recovery and limits. All 136 Windows tests passed after this change.
+Run `.\review.cmd help` for all commands and `.\review.cmd safety-demo` for a walkthrough on temporary synthetic data. The [Phase 5D.1B record](docs/phases/PHASE-05D1B-REVIEW-SAFETY.md) explains recovery and limits. All 137 Windows tests passed after this change.

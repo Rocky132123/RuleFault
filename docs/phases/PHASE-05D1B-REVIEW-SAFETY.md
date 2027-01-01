@@ -69,7 +69,7 @@ Choose a folder that does not exist yet, preferably on another drive. The tool r
 | [backup.rs](../../probe/evaluation/holdout/backup.rs) | `Manifest` lists each copied file and its SHA-256. `backup`, `verify_backup` and `restore` |
 | [fixture.rs](../../probe/evaluation/holdout/fixture.rs) | 100 placeholder dialogues and a temporary folder that removes itself |
 | [demo.rs](../../probe/evaluation/holdout/demo.rs) | Synthetic walkthrough and timings |
-| [safety_tests.rs](../../probe/evaluation/holdout/safety_tests.rs) | 27 tests. The earlier [tests.rs](../../probe/evaluation/holdout/tests.rs) is unmodified |
+| [safety_tests.rs](../../probe/evaluation/holdout/safety_tests.rs) | 28 tests. The earlier [tests.rs](../../probe/evaluation/holdout/tests.rs) is unmodified |
 | [review.rs](../../probe/examples/review.rs) | Command parsing and output |
 
 Private files live in `reviews/`. `A01.json` is current, `history/A01/000001.json` onward is the chain, `quarantine/` holds damaged files and `.lock` coordinates writers. Each history entry holds the format version, scenario ID, sequence, action, UTC time as Unix seconds, dataset fingerprint, previous entry and record fingerprints, reason, full record and its own checksum. Records saved by the earlier tool remain valid. Their first revision copies the old record into history marked `import`, with the time of import rather than an invented decision time.
@@ -78,7 +78,7 @@ The launcher and CI now run `validate` and `safety-demo`. `validate` also compar
 
 ## 5. Concepts
 
-- **Ownership and borrowing.** `Store` borrows the scenarios with `&'a Cases`, so it can read them without copying and the compiler prevents it from outliving them. The function that takes the lock owns the open file. When that variable goes out of scope Rust closes it and the lock ends.
+- **Ownership and borrowing.** `Store` borrows the scenarios with `&'a Cases`, so it can read them without copying and the compiler prevents it from outliving them. The function that takes the lock owns a `Lock` value. When it goes out of scope Rust calls `Drop`, which unlocks the file.
 - **Result and `?`.** Every file operation can fail. `Result` makes that visible, and `?` returns the error to the caller before any later step runs.
 - **Serialization.** Serde turns a Rust struct into JSON, and back again on reading. Unknown keys and invalid values are refused.
 - **Atomic replacement.** The tool writes `A01.tmp`, flushes it to disk, then renames it over `A01.json`. A reader sees the old file or the new one, not half of each.
@@ -110,7 +110,9 @@ The defects were found by reading the code before changing it.
 - `load` returned no record for a checksum or source mismatch. The record appeared pending and could be replaced. `inspect` now returns distinct states.
 - Recovery by renaming the folder would have exposed private files because the ignore rule matched only `reviews/`. The rule is now `reviews*/`.
 
-No compiler, Clippy or test failure occurred in the first complete run of the new code. Because that alone says little about the tests, three safeguards were temporarily disabled and then restored.
+- The first commit, e8abdd9, passed on Windows and [failed on Linux CI](https://github.com/Rocky132123/RuleFault/actions/runs/53164556063). The log needed a login, so commit 0dc7880 made CI publish the names of failing tests. The next run reported `called Result::unwrap() on an Err value: "another review command is running. Nothing changed, try again"` (backticks removed) in two tests that save repeatedly. The lock was released only by closing the file. On Linux a child process that is starting briefly holds a copy of every open file, and a parallel test starts Git. That copy kept the lock alive. `Lock` now unlocks explicitly when dropped. A new test holds a duplicate handle, failed before the fix and passes after it.
+
+The first Windows run showed no compiler, Clippy or test failure. Because that alone says little about the tests, three safeguards were temporarily disabled and then restored.
 
 | Disabled safeguard | New tests that failed |
 | --- | ---: |
@@ -120,23 +122,23 @@ No compiler, Clippy or test failure occurred in the first complete run of the ne
 
 ## 8. Tests and measurements
 
-Windows, Rust 1.101.0. The baseline at 804b9b2 passed 109 tests. After the change `.\check-offline.cmd --workspace-tools` exited 0. Both crates passed `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings`. **136 passed, 0 failed, 0 ignored, 0 filtered**. Domain 37, signed probe 4, simulation 40, original examples 11, earlier review tests 17 and new safety tests 27. The demonstrations, saved replay and both scores also ran, with 181/192 final fields on reviewed replay as before.
+Windows, Rust 1.101.0. The baseline at 804b9b2 passed 109 tests. After the change `.\check-offline.cmd --workspace-tools` exited 0. Both crates passed `cargo fmt --check` and `cargo clippy --locked --all-targets -- -D warnings`. **137 passed, 0 failed, 0 ignored, 0 filtered**. Domain 37, signed probe 4, simulation 40, original examples 11, earlier review tests 17 and new safety tests 28. The demonstrations, saved replay and both scores also ran, with 181/192 final fields on reviewed replay as before.
 
 The tests cover first save, refused duplicates, revision, missing reasons, preserved history, interrupted writes, damaged JSON, wrong checksums, changed scenarios and datasets, missing and unknown files, invalid IDs, provenance, exclusions, backup, incomplete backup, eight competing threads, frozen data, progress totals, earlier records and Git exclusion. An interruption is simulated by stopping between the two writes or leaving a partial temporary file. No power loss was tested.
 
 The dataset fingerprint was `3864fd3c9dc38fa08b98953319ea0a4c02e06572aafc12c962e51ace735882ca` before and after. Real human decisions remained 0, pending 100, unfrozen. No inference was run.
 
-`.\review.cmd safety-demo` measured these times once on the development laptop with an unoptimized debug build. The fixture has 100 decisions and two or three history entries per scenario. Each sample uses Rust's monotonic clock. p50 and p95 use nearest rank.
+`.\review.cmd safety-demo` measured these times in the final launcher run on the development laptop with an unoptimized debug build. The fixture has 100 decisions and two or three history entries per scenario. Each sample uses Rust's monotonic clock. p50 and p95 use nearest rank.
 
 | Operation | Samples | p50 ms | p95 ms |
 | --- | ---: | ---: | ---: |
-| Save one decision | 100 | 11.9 | 13.0 |
-| Revise one decision | 100 | 13.8 | 15.1 |
-| Validate all | 20 | 168.7 | 186.7 |
-| Generate manifest | 20 | 55.1 | 61.2 |
-| Calculate progress | 20 | 42.6 | 45.8 |
-| Back up and verify | 5 | 1,152.1 | 1,156.3 |
-| Verify a backup | 20 | 81.8 | 87.3 |
+| Save one decision | 100 | 10.4 | 11.8 |
+| Revise one decision | 100 | 11.9 | 12.8 |
+| Validate all | 20 | 143.4 | 168.9 |
+| Generate manifest | 20 | 46.7 | 55.8 |
+| Calculate progress | 20 | 36.6 | 43.8 |
+| Back up and verify | 5 | 988.9 | 1,029.3 |
+| Verify a backup | 20 | 70.4 | 82.2 |
 
 These are small local file operations with a warm cache. They exclude process startup and say nothing about model inference, phone latency or production load. With five samples, p95 is simply the slowest run.
 
@@ -146,7 +148,7 @@ These are small local file operations with a warm cache. They exclude process st
 - The time comes from the local clock, which can be wrong or changed.
 - Someone with file access can rewrite the whole chain and its checksums. Keep a verified backup elsewhere.
 - Backups are not encrypted. Choose a private location.
-- Locks were tested with threads on one Windows machine. Network drives, synchronized folders and separate machines were not tested.
+- Locks were tested with threads on Windows and in Linux CI. Network drives, synchronized folders and separate machines were not tested.
 - On Windows an open file held by another program can block a rename. The command reports an error, and `recover` can finish the save.
 - Human review of all 100 cases is still pending. Inference, freezing and live calls were not started.
 

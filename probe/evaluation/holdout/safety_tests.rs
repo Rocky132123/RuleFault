@@ -583,3 +583,15 @@ fn timestamps_format_as_utc() {
     assert_eq!(utc(951_782_400), "2000-02-29T00:00:00Z");
     assert_eq!(utc(1_798_761_599), "2026-12-31T23:59:59Z");
 }
+#[test]
+fn lock_ends_even_while_a_duplicate_handle_exists() {
+    // A child process that is starting can briefly inherit the open file on Linux.
+    let lab = Lab::new();
+    let s = lab.store();
+    fs::create_dir(&s.dir).unwrap();
+    let held = s.lock().unwrap();
+    let duplicate = held.0.try_clone().unwrap();
+    drop(held);
+    s.lock().expect("released on drop");
+    drop(duplicate);
+}
